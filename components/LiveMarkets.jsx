@@ -4,11 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import FloorLane from "./FloorLane";
 import LabelBadge from "./LabelBadge";
 import {
-  formatKusd,
   formatUsd,
   formatUtcClock,
   priceFromRaw,
 } from "@/lib/format.js";
+
 
 function MarketCard({ market }) {
   const spot = market?.latestPrice
@@ -21,8 +21,8 @@ function MarketCard({ market }) {
           <h3 className="market-code">{market.code}</h3>
           <p className="market-kind">
             {market.isDemo
-              ? "demo market · wait next tick · 24h term"
-              : "real market · wait 24h · 7d term"}
+              ? "XLM demo · floor above spot"
+              : "stablecoin · 24h wait · 7d term"}
           </p>
         </div>
         <LabelBadge label={market.label} />
@@ -42,16 +42,6 @@ function MarketCard({ market }) {
         </div>
       </div>
       <FloorLane floorRaw={market.floor} priceRaw={market.latestPrice?.price ?? null} />
-      <div className="market-meta">
-        <span>
-          fee {market.feeBps / 100}%{" "}
-          <span className="meta-tag">PLACEHOLDER</span>
-        </span>
-        <span>
-          pool {formatKusd(market.pool.free, 0)}{" "}
-          <span className="meta-tag">STAND-IN</span>
-        </span>
-      </div>
     </article>
   );
 }
@@ -131,11 +121,9 @@ export default function LiveMarkets() {
         )}
       </div>
       <p className="live-footnote">
-        Prices are REAL Reflector ticks on Stellar testnet. Floors are fixed in
-        each market at creation. A demo floor sits far above spot by design.
-        Real markets wait 24 hours after buying and reject a buy with{" "}
-        <code>PriceShaky</code> if any of the last ten ticks is below $0.995
-        or fewer than eight exist; the XLM demo is exempt.
+        Live Reflector prices <LabelBadge label="REAL" /> on Stellar testnet.
+        Floors are fixed in each market at creation. The XLM <LabelBadge label="DEMO" />{" "}
+        floor sits far above spot on purpose.
       </p>
     </div>
   );

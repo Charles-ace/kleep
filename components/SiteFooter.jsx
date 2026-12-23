@@ -17,9 +17,10 @@ export default function SiteFooter() {
           <div className="footer-col">
             <h3>Explore</h3>
             <Link href="/app">Live demo</Link>
-            <Link href="/#how">How it works</Link>
+            <Link href="/#live">Live prices</Link>
+            <Link href="/#try">Two tests</Link>
             <Link href="/#rules">The rules</Link>
-            <Link href="/#real">Real vs stand-in</Link>
+            <Link href="/#real">Truth labels</Link>
           </div>
           <div className="footer-col">
             <h3>Proof</h3>

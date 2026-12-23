@@ -10,17 +10,16 @@ export default function SiteHeader({ app = false }) {
           {app ? (
             <>
               <Link href="/">Home</Link>
-              <Link href="/#how">How it works</Link>
-              <Link href="/#rules">Rules</Link>
-              <Link href="/#real">Real vs stand-in</Link>
+              <Link href="/#live">Live prices</Link>
+              <Link href="/#rules">The rules</Link>
+              <Link href="/#real">Truth labels</Link>
             </>
           ) : (
             <>
-              <a href="#live">Live floors</a>
-              <a href="#try">60-second proof</a>
-              <a href="#how">How it works</a>
-              <a href="#rules">Rules</a>
-              <a href="#real">Real vs stand-in</a>
+              <a href="#live">Live prices</a>
+              <a href="#try">Try it</a>
+              <a href="#rules">The rules</a>
+              <a href="#real">Truth labels</a>
             </>
           )}
         </nav>
