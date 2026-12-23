@@ -3,7 +3,8 @@
 **Parametric downside cover for stablecoins, on Stellar testnet.**
 Pick a floor. If Reflector prints below it for 8 of 10 five-minute ticks, the contract pays the full cover. If the floor holds, the premium is gone.
 
-- **Live app (Vercel):** __LIVE_URL__
+- **Live app (Vercel):** https://kleep-six.vercel.app
+- **Demo video (87 s, real testnet run):** https://github.com/Charles-ace/kleep/releases/download/demo-video/kleep-demo.mp4
 - **Repository:** https://github.com/Charles-ace/kleep
 - **Network:** Stellar **testnet** only. No real money, no real coverage, not audited, not financial advice.
 

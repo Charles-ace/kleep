@@ -110,7 +110,7 @@ Local runs before pushing:
 - `keeper_once_3.log` (2026-12-23T00:35Z): after a UI test bought policy 18, the keeper reported `active 16, ripe 15` (no demo buy needed), `real_cheat_status fresh 1, target 2`, and bought healthy USDC policy **19** (100 KUSD cover): tx `2cdc6f6c4568dedf08a3f36a566a762f5789259d0b3b24522d3bbb071b25d414`. This keeps a fresh healthy USDC policy available for the "Try to cheat" card.
 - No keeper log contains a demo claim; the script only calls `claim` inside the real-market branch.
 
-GitHub Actions verification: __ACTIONS_RUN__
+GitHub Actions verification: manual `workflow_dispatch` run **51210638974** (2026-12-23T00:40:50Z) finished **success** (https://github.com/Charles-ace/kleep/actions/runs/51210638974). Its job log shows: `run_start` ledger 6392562, `now 1797986467`, `policies 19`; `demo_status active 16, ripe 15, target 16, min_ripe 5`; `real_cheat_status fresh 2, target 2, fresh_window_s 14400`; `run_done`. The keeper performed no demo claim. `KEEPER_SECRET` was set with `gh secret set` directly from the local Stellar CLI keystore and was never written to the repo.
 
 ## 9. App verification (local, before deployment)
 
@@ -126,16 +126,24 @@ GitHub Actions verification: __ACTIONS_RUN__
 
 ## 10. Deployment and live checks
 
-- Public repo: https://github.com/Charles-ace/kleep (MIT). __REPO_VERIFY__
-- Secret scan: __SECRET_SCAN__
-- Vercel production URL: __LIVE_URL__
-- Live verification: __VERCEL_VERIFY__
-- Demo video: __VIDEO_URL__
+- Public repo: https://github.com/Charles-ace/kleep (MIT). Initial commit `3f70ab058e26f6349f00f75d3d411702f84d9a96` pushed to `main`; documentation placeholders were filled in a follow-up commit.
+- Secret scan: staged/tracked files were scanned for Stellar secret seeds (`S…` 56-char), GitHub/OpenAI-style tokens, private-key headers and inline `KEEPER_SECRET` assignments — **none found**. `KEEPER_SECRET` exists only in the local Stellar CLI keystore and the GitHub Actions secret named `KEEPER_SECRET`. Vercel CLI's temporary `.env.local` (OIDC token) was deleted and `.env*`/`.vercel` are ignored.
+- Vercel production URL: **https://kleep-six.vercel.app** (project `kleep`, Node 26.x runtime on Vercel, Next.js 16.5.3 build; alias `kleep-six.vercel.app` → deployment `kleep-h4uvz6toq-akpancharlze01-3992s-projects.vercel.app`). The first accidental deploy to a project named `repo` (`repo-blush-theta.vercel.app`) is unused and not referenced anywhere.
+- Live verification (fresh headless Chromium context, no cookies/storage, against https://kleep-six.vercel.app on 2026-12-23):
+  - `/` returned HTTP 200 and rendered live USDT/USDC/XLM cards (e.g. `USDT $0.9989`, `USDC $0.9998`, `XLM $0.1145`, floors `$0.98`/`$0.98`/`$0.50`).
+  - `/app` loaded; **Run payout check** → `PAY 1,000 KUSD`, 10/10 readings found below `$0.50`: `claim(policy #3, window 1797983700) → 10000000000`.
+  - **Try to cheat** → `REJECTED · PriceHeld (#6)`: `claim(policy #2, window 1797983700) → HostError: Error(Contract, #6)`.
+  - **Create demo wallet** → generated `GDMW…U62U`, Friendbot + faucet → `1,000 KUSD`; **Buy 1,000 KUSD XLM demo cover** → policy **#20**, tx `ec4baaf5…5da525`; balance `990 KUSD`; shown under "Your policies" as `#20 · XLM DEMO OPEN · 1,000 KUSD cover`. No inline errors, no console errors/warnings.
+  - Mobile viewport emulation 390×844 on the live URL: `/` and `/app` both `scrollWidth == clientWidth == 390`, zero elements overflowing the viewport, no console errors.
+- Demo video: https://github.com/Charles-ace/kleep/releases/download/demo-video/kleep-demo.mp4 (also on the release page https://github.com/Charles-ace/kleep/releases/tag/demo-video). 87.5 s, 1280×800, H.264 MP4, 3.5 MB. Recorded against the live Vercel URL on 2026-12-23 in one fresh browser session. It shows, in order: landing page and live prices; "Try the payout" simulation (10/10 found, PAY 1,000 KUSD for policy #3, window 1797984000); "Try to cheat" rejection (`PriceHeld (#6)` for USDC policy #2); demo wallet creation + faucet (1,000 KUSD); buying XLM demo cover → policy **#21**, tx `3e4fbc2b…3b931e`, balance 990 KUSD; and a real on-chain claim sent from the browser wallet:
+  - **Second live payout (browser-originated):** tx `20f87807661971613ad1680738d4a21ab1a38842140c1951fd74c2484b86d824`, ledger `6392631`, `2026-12-23 00:46:52 UTC`, source account `GASG4EOC3ZT3QTL3TLEVNIYR7QFLVGXM6GEHEVLLU4K2TFJI7WZ5SIW` (the throwaway demo wallet; its secret was session-scoped and is discarded). Claimed policy #3, window `1797983700`; the contract paid `1,000 KUSD` (10,000,000,000 base units) to the **policy owner**, which for policy #3 is the keeper account, not the demo wallet — the UI says so next to the button. `https://stellar.expert/explorer/testnet/tx/20f87807661971613ad1680738d4a21ab1a38842140c1951fd74c2484b86d824`
+  - After the video run, a fresh state read (ledger `6392681`, close time `1797987062`) returned: demo active `17`, ripe `14` (replacement policies were still ripening), payout card policy `#4`, cheat card policy `#2`; pools: market 1 free `500,000,000,000` reserved `0`; market 2 free `498,020,000,000` reserved `2,000,000,000`; market 3 free `811,900,000,000` reserved `170,000,000,000`.
+- Cron footnote: __CRON_STATUS__
 
 ## 11. NOT DONE / limitations
 
 - **Freighter / wallet-extension integration — NOT DONE.** The app uses its own one-click browser-generated testnet wallet; Freighter was optional in the brief.
-- **Physical phone testing — NOT DONE.** Mobile layout was verified only with Chromium mobile emulation at 390×844. __PHONE_NOTE__
+- **Physical phone testing — NOT DONE.** Mobile layout was verified only with Chromium mobile emulation (390×844, mobile user agent + touch) on localhost and on the live URL, not on a physical device.
 - **Buying real-market cover from the UI — NOT DONE.** The app's wallet only buys XLM demo cover; real markets are exercised by the keeper and by simulations of the existing real USDC policy.
 - **Claiming a visitor-owned demo policy from the UI — NOT DONE.** The "Try the payout" card exercises a ripe keeper-owned policy; a visitor's own bought policy stays Open until claimed via CLI or until it becomes the oldest ripe card.
 - **Mainnet, audit, real stablecoin integration — NOT DONE** (out of scope; testnet only).
