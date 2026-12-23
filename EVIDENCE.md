@@ -4,15 +4,21 @@ Only real, executed outputs are recorded here. Anything not yet run is marked **
 
 ## 1. Gate 0 (ledger/contract checks before any payout)
 
-- Kleep contract ID: `CCX6XYME3Y6IASUJIQ5FHNB6EBL2C2TVKC62256BVFQIPPALCE2YEAMH`
-- Deployed WASM size: `13,740` bytes; SHA-256: `5c8fbd9356d162931e1c078bd0822a1163f9290f0c95203e4360e4c53ba7571b`
-- Upload tx: `816aaab9ee51a4860f5c044496da22aadb3a1681d5b698af2fcf313af4a83a87`
-- Deploy tx: `b6b5cf4c285c589b167428273b605b6e39c91d8d23e2106f73dd2ec2532a0f72`
-- Live read probes (10 calls, Reflector oracle `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`):
-  - XLM probe tx `13b64a5399cbb3971dfa6551df3e7f7223bdfe9bfb0f21982e8872284e4467cf` — CPU `7,728,079` instructions, `12` reads, fee `9,456`
-  - USDT probe tx `1228b81251dbdf384c0b0345c1ab843013fdf46db6fb8bc52bae3923dc2bca42` — CPU `7,582,907` instructions, `13` reads, fee `9,535`
-  - USDC probe tx `4bf65dc10392acad21854241f173ea42654177687ef615f14d9ae2564375aa9b` — CPU `7,648,427` instructions, `13` reads, fee `9,555`
-- Reflector missing-tick and pre-purchase-tick behaviour was probed live before payout: missing DAI tick `0b79ae46…` and present DAI tick `d85be968…`; old XLM window `1999b1fd…` and old tick `342e0a10…` returned null proofs. Raw probe files: `gate0/work` in the operator's temporary build area.
+Before the product was deployed, a separate probe-only contract (`floorline-gate0`) was used to verify live Reflector reads on testnet. It is **not** the production Kleep contract.
+
+- Gate 0 probe contract ID: `CBTHRCWMJZ3HRLRDOODXMQY5MLUMMFTDTFTYX6ILUVPVPDTBKHH3BREU`
+- Probe WASM size: `13,740` bytes; SHA-256: `5c8fbd9356d162931e1c078bd0822a1163f9290f0c95203e4360e4c53ba7571b`
+- Upload tx: `816aaab9ee51a4860f5c044496da22aadb3a1681d5b698af2fcf313af4a83a87` (WASM upload, ledger 6383062)
+- Deploy tx: `b6b5cf4c285c589b167428273b605b6e39c91d8d23e2106f73dd2ec2532a0f72` (ledger 6383063)
+- Live 10-tick window probes against Reflector oracle `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` for window `1797936000`:
+  - XLM probe tx `13b64a5399cbb3971dfa6551df3e7f7223bdfe9bfb0f21982e8872284e4467cf` — 10 calls, 10 found / 0 missing, CPU `7,728,079` instructions, fee `9,456` stroops
+  - USDT probe tx `1228b81251dbdf384c0b0345c1ab843013fdf46db6fb8bc52bae3923dc2bca42` — 10 calls, 10 found / 0 missing, CPU `7,582,907` instructions, fee `9,535` stroops
+  - USDC probe tx `4bf65dc10392acad21854241f173ea42654177687ef615f14d9ae2564375aa9b` — 10 calls, 10 found / 0 missing, CPU `7,648,427` instructions, fee `9,555` stroops
+- Missing-tick, stale and pre-purchase behaviour probed live through the same contract:
+  - `dai_missing_tick` tx `0b79ae461d511f190780edf78169e824e939384db04416c211062660605ed7b3` returned `null`.
+  - `dai_present_tick` tx `d85be96847f7d7e53b60444c51f33b13eab86d090ef3fc24dff8503c4caacbfe` returned `{ price: "99975000024270", timestamp: 1797938700 }`.
+  - `old_xlm_window` tx `1999b1fd174522289c394f2ad1f5893d5a2de47b9305091296e08443839b0571` (window `1797763200`) returned 0 found / 10 missing.
+  - `xlm_old_tick` tx `342e0a109b86a0c408362205f46f60176637b14710782c2d5f4811f628db6071` returned `null`.
 - Gate 0 output was reported to the product owner before moving on.
 
 ## 2. KUSD stand-in token deployment
@@ -23,56 +29,85 @@ Only real, executed outputs are recorded here. Anything not yet run is marked **
 - Deploy tx: `be8e85087a5fa9d9fa7926dc89b3279ad5d2d8ff594b22dfb1ab7847ed3fc331`
 - Token unit test: `1 passed`.
 
-## 3. Production Kleep deployment (the contract used by the app)
+## 3. Production Kleep v1 (superseded by v2; historical only)
 
 - Contract ID: `CCX6XYME3Y6IASUJIQ5FHNB6EBL2C2TVKC62256BVFQIPPALCE2YEAMH`
 - WASM SHA-256: `cd86aacb2c45e2289d14479346f469b56d9bcef347689eb8f05c5d2c8cc3744d`
 - Upload tx: `ccf349769dd11fda4f9237090a092f2fd6cb6fee42131b191bec389b3dc44a08`
 - Deploy tx: `830535437d6db5529a432a7b4213323891ed05a20a6fd776f50af3d75c7d93f8`
 - Constructor: admin, token (`KUSD`), oracle (`Reflector`), stored once. No setters. No upgrade path in the contract.
-- Markets created (all immutable):
+- Markets created (all immutable; v1 terms: 1-hour real wait, no `PriceShaky`):
   - Market 1 `USDT`: floor `$0.98` (`98_000_000_000_000`), fee `100 bps`, waiting `1 hour`, length `7 days`, `is_demo = false`
   - Market 2 `USDC`: floor `$0.98`, fee `100 bps`, waiting `1 hour`, length `7 days`, `is_demo = false`
   - Market 3 `XLM`: floor `$0.50` (`50_000_000_000_000`), fee `100 bps`, waiting `next tick` (`0 s`), length `24 hours`, `is_demo = true`
 - Keeper identity: `GBOJ622QUVXJUPOUZLUYXUZUBFS66EZAJ6EF7ZW7QJVOTQ5L5EZ2CT6L`. Secret held only in the operator's local Stellar CLI config and (later) GitHub Actions secret.
 
-## 4. Contract test suite — 18/18 passing
+### 3b. Production Kleep v2 — active contract (24-hour real wait + `PriceShaky` #11)
+
+Deployed 2026-12-23 UTC after explicit user approval to replace the live contract. Same admin, KUSD token and Reflector oracle; no upgrade path, no admin setter for the oracle, no admin path that moves reserved money.
+
+- Contract ID: `CBRNC6QDSJDQ7BK2GVQRXEPHPBUZ2GRWQLCDMH7HLARHPYHG7QUDY4TU`
+- WASM size: `38,036` bytes; SHA-256: `845356f6b37b7e6057efc4b164283ff1eedbc31e03ee579465164035c201383a`
+- WASM upload tx: `62219bf86defd20a6beb4c04fd328ccd5b2d9fe8d5d5333a51ebb209ea1aefca`
+- Deploy tx: `c825f9769eb7a9b59e6928ee9faa2be58d7d5f2b787a49c31c013995afc87816`
+- Constructor: `admin = GB75HNXC57UBX24RKXPPLSL6N5MKATPIHEOFA562E47AVQRQG5HEHP7A`, `token = CD6RP7OENUNTUGVIWAYU2IK6WAJG4I4DWKEEQ42WZOHJEI35UMJKXUM5`, `oracle = CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`.
+- Immutable markets created on-chain (verified with `get_market`):
+  - Market 1 `USDT`: floor `$0.98` (`98_000_000_000_000`), fee `100 bps`, waiting `86_400 s` (24 hours), cover length `604_800 s` (7 days), `is_demo = false`; create tx `088c1aaa3870a59e7667b0eda6862b83e4a8f7c58e4ab267722b521c83d4ac07`
+  - Market 2 `USDC`: floor `$0.98`, fee `100 bps`, waiting `86_400 s`, cover length `604_800 s`, `is_demo = false`; create tx `3db4622c14462a8fbc1f9a789e4bc36d5b1d97440bae7dd212b37237723ce0e9`
+  - Market 3 `XLM`: floor `$0.50` (`50_000_000_000_000`), fee `100 bps`, waiting `0 s` (next tick), cover length `86_400 s`, `is_demo = true`; create tx `ec40dd73c67e8a69900186888832d72e4aa78eaadd7d5067e918a8f52efcb838`
+- Pool seeding (underwriter deposits of testnet KUSD): market 1 `500,000,000,000` (tx `dfb873e92c10adfd6dfdffb8045815412633d39ca910a5c293923b618f7a5e22`), market 2 `500,000,000,000` (tx `b8db70b91e5e579e91e05378f0c53c0299fcf2b1c76d0619050c340a143e84f9`), market 3 `1,000,000,000,000` (tx `560ad877810bc4c3aa2a35999ab3f1675e4895a37e0422f53e5b55a84fb5b012`).
+- Live `get_pool` immediately after seeding: market 1 free `500,000,000,000` reserved `0`; market 2 free `500,000,000,000` reserved `0`; market 3 free `1,000,000,000,000` reserved `0`.
+
+## 4. Contract test suite (updated 24h + `PriceShaky` spec) — 21/21 passing
 
 Command: `cargo test --release` inside WSL Ubuntu-22.04 for `contracts/kleep` (Rust 1.100.1, Soroban SDK 30.1.0). Raw output:
 
 ```text
-running 18 tests
-test test::test_1_buy_while_below_floor_is_rejected ... ok
+running 21 tests
+test test::test_13_buy_with_only_7_recent_readings_is_rejected ... ok
+test test::test_11_buy_with_one_recent_reading_below_995_is_rejected ... ok
 test test::test_10_healthy_usdc_policy_cannot_be_claimed ... ok
-test test::test_3_seven_readings_is_rejected ... ok
+test test::test_12_claim_using_first_24_hours_is_rejected has been running for over 60 seconds
+test test::test_12_claim_using_first_24_hours_is_rejected ... ok
+test test::test_1_buy_while_below_floor_is_rejected ... ok
+test test::test_2_claim_with_pre_purchase_prices_is_rejected has been running for over 60 seconds
+test test::test_3_seven_readings_is_rejected has been running for over 60 seconds
 test test::test_2_claim_with_pre_purchase_prices_is_rejected ... ok
+test test::test_3_seven_readings_is_rejected ... ok
+test test::test_4_one_reading_above_floor_is_rejected has been running for over 60 seconds
 test test::test_4_one_reading_above_floor_is_rejected ... ok
-test test::test_6_release_before_deadline_is_rejected ... ok
+test test::test_5_claim_twice_second_is_rejected has been running for over 60 seconds
 test test::test_5_claim_twice_second_is_rejected ... ok
+test test::test_6_release_before_deadline_is_rejected has been running for over 60 seconds
+test test::test_7_withdraw_cannot_touch_reserved_money has been running for over 60 seconds
+test test::test_6_release_before_deadline_is_rejected ... ok
+test test::test_8_misaligned_and_future_windows_are_rejected has been running for over 60 seconds
 test test::test_7_withdraw_cannot_touch_reserved_money ... ok
+test test::test_9_two_policies_cannot_reserve_same_money has been running for over 60 seconds
 test test::test_deposit_and_withdraw_require_underwriter_auth ... ok
-test test::test_9_two_policies_cannot_reserve_same_money ... ok
 test test::test_8_misaligned_and_future_windows_are_rejected ... ok
+test test::test_9_two_policies_cannot_reserve_same_money ... ok
+test test::test_claim_after_deadline_is_closed has been running for over 60 seconds
 test test::test_claim_after_deadline_is_closed ... ok
+test test::test_eight_readings_all_below_floor_pays ... ok
 test test::test_release_after_deadline_returns_cover_to_free_pool ... ok
 test test::test_equality_with_floor_is_not_below ... ok
 test test::test_stale_price_is_rejected_on_buy ... ok
-test test::test_eight_readings_all_below_floor_pays ... ok
 test test::test_view_helpers_and_market_fixed_terms ... ok
 test test::test_xlm_demo_buys_below_floor_and_enforces_all_payout_rules ... ok
 
-test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 280.50s
 ```
 
-All ten break tests (1–10) plus payout-with-8-readings, floor-equality, stale price, deadline/early release, double claim, auth, view helpers, and the XLM demo rules test are included. The stub oracle is confined to `#[cfg(test)]`; the deployed WASM is built without it.
+All 13 break tests (1–10 plus 11: one recent reading at `$0.994` rejected; 12: claim window in the first 24 hours rejected; 13: only 7 recent readings rejected), plus payout-with-8-readings, floor-equality, stale price, deadline/early release, double claim, auth, view helpers, and the XLM demo rules test. The stub oracle is confined to `#[cfg(test)]`; the deployed WASM is built without it.
 
-## 5. Seeding (all testnet KUSD)
+## 5. Seeding (v1 contract; testnet KUSD)
 
 - Minted `10,000,000,000,000` KUSD base units (1,000,000 KUSD) to the admin.
 - Underwriter deposits: market 1 `500,000,000,000`; market 2 `500,000,000,000`; market 3 `1,000,000,000,000`.
 - Admin KUSD balance after deposits: `8,000,000,000,000` base units.
 
-## 6. Policies and the first real demo payout
+## 6. Policies and the first real demo payout (v1 contract)
 
 Policies 1–2 were bought before the keeper existed:
 
@@ -87,7 +122,7 @@ Policies 1–2 were bought before the keeper existed:
 - Market 3 reserved pool `160,000,000,000` → `150,000,000,000`; free unchanged. Pool after: market 1 free `500,000,000,000`, reserved `0`; market 2 free `499,010,000,000`, reserved `1,000,000,000`; market 3 free `841,600,000,000`, reserved `150,000,000,000`.
 - CLI log: `first_payout_claim.log` (operator temp area). Explorer: https://stellar.expert/explorer/testnet/tx/e0318eaaf176f48b07ccdafb8adec1fd3edb40f82e65e1f3f1816baa9590aad9
 
-## 7. Real rejection evidence — healthy USDC policy cannot be claimed
+## 7. Real rejection evidence — healthy USDC policy cannot be claimed (v1 contract)
 
 - Policy 2, window `1797981900`: 10/10 readings found, prices `$0.9997`–`$0.9999`, all at or above the `$0.98` floor.
 - `stellar contract invoke --send=no … claim --policy_id 2 --window_start 1797981900` (simulation only; no transaction sent, no state change):
@@ -99,7 +134,7 @@ Error(Contract, #6): escalating Ok(ScErrorType::Contract) frame-exit to Err
 
 `Error(Contract, #6)` is `PriceHeld`. Later simulations from the app returned the same `PriceHeld (#6)` for supported windows.
 
-## 8. Keeper
+## 8. Keeper (v1 contract and GitHub Actions)
 
 Script: `scripts/keeper.mjs`; workflow `.github/workflows/keeper.yml` (`*/10 * * * *` + `workflow_dispatch`), Node 24, `KEEPER_SECRET` secret.
 
@@ -126,7 +161,7 @@ GitHub Actions verification: manual `workflow_dispatch` run **51210638974** (202
 
 ## 10. Deployment and live checks
 
-- Public repo: https://github.com/Charles-ace/kleep (MIT). Initial commit `3f70ab058e26f6349f00f75d3d411702f84d9a96` pushed to `main`; documentation placeholders were filled in a follow-up commit.
+- Public repo: https://github.com/Charles-ace/kleep (MIT). Public visibility, default branch `main`, MIT license detected by GitHub. Commits: `3f70ab058e26f6349f00f75d3d411702f84d9a96` (initial code), `cde98d9` (live URL, demo video, verification evidence), plus the final evidence commit containing this file.
 - Secret scan: staged/tracked files were scanned for Stellar secret seeds (`S…` 56-char), GitHub/OpenAI-style tokens, private-key headers and inline `KEEPER_SECRET` assignments — **none found**. `KEEPER_SECRET` exists only in the local Stellar CLI keystore and the GitHub Actions secret named `KEEPER_SECRET`. Vercel CLI's temporary `.env.local` (OIDC token) was deleted and `.env*`/`.vercel` are ignored.
 - Vercel production URL: **https://kleep-six.vercel.app** (project `kleep`, Node 26.x runtime on Vercel, Next.js 16.5.3 build; alias `kleep-six.vercel.app` → deployment `kleep-h4uvz6toq-akpancharlze01-3992s-projects.vercel.app`). The first accidental deploy to a project named `repo` (`repo-blush-theta.vercel.app`) is unused and not referenced anywhere.
 - Live verification (fresh headless Chromium context, no cookies/storage, against https://kleep-six.vercel.app on 2026-12-23):
@@ -135,10 +170,18 @@ GitHub Actions verification: manual `workflow_dispatch` run **51210638974** (202
   - **Try to cheat** → `REJECTED · PriceHeld (#6)`: `claim(policy #2, window 1797983700) → HostError: Error(Contract, #6)`.
   - **Create demo wallet** → generated `GDMW…U62U`, Friendbot + faucet → `1,000 KUSD`; **Buy 1,000 KUSD XLM demo cover** → policy **#20**, tx `ec4baaf5…5da525`; balance `990 KUSD`; shown under "Your policies" as `#20 · XLM DEMO OPEN · 1,000 KUSD cover`. No inline errors, no console errors/warnings.
   - Mobile viewport emulation 390×844 on the live URL: `/` and `/app` both `scrollWidth == clientWidth == 390`, zero elements overflowing the viewport, no console errors.
-- Demo video: https://github.com/Charles-ace/kleep/releases/download/demo-video/kleep-demo.mp4 (also on the release page https://github.com/Charles-ace/kleep/releases/tag/demo-video). 87.5 s, 1280×800, H.264 MP4, 3.5 MB. Recorded against the live Vercel URL on 2026-12-23 in one fresh browser session. It shows, in order: landing page and live prices; "Try the payout" simulation (10/10 found, PAY 1,000 KUSD for policy #3, window 1797984000); "Try to cheat" rejection (`PriceHeld (#6)` for USDC policy #2); demo wallet creation + faucet (1,000 KUSD); buying XLM demo cover → policy **#21**, tx `3e4fbc2b…3b931e`, balance 990 KUSD; and a real on-chain claim sent from the browser wallet:
+- Demo video: https://github.com/Charles-ace/kleep/releases/download/demo-video/kleep-demo.mp4 (release page https://github.com/Charles-ace/kleep/releases/tag/demo-video). 87.5 s, 1280×800, H.264 MP4, 3,516,852 bytes, SHA-256 `e2e4fb59b4abd74ccd67b0b25e3d731ada404943bf5821a6ffdcbc94444e8062`, asset content type `video/mp4`. Recorded against the live Vercel URL on 2026-12-23 in one fresh browser session. It shows, in order: landing page and live prices; "Try the payout" simulation (10/10 found, PAY 1,000 KUSD for policy #3, window 1797984000); "Try to cheat" rejection (`PriceHeld (#6)` for USDC policy #2); demo wallet creation + faucet (1,000 KUSD); buying XLM demo cover → policy **#21**, tx `3e4fbc2b…3b931e`, balance 990 KUSD; and a real on-chain claim sent from the browser wallet:
   - **Second live payout (browser-originated):** tx `20f87807661971613ad1680738d4a21ab1a38842140c1951fd74c2484b86d824`, ledger `6392631`, `2026-12-23 00:46:52 UTC`, source account `GASG4EOC3ZT3QTL3TLEVNIYR7QFLVGXM6GEHEVLLU4K2TFJI7WZ5SIW` (the throwaway demo wallet; its secret was session-scoped and is discarded). Claimed policy #3, window `1797983700`; the contract paid `1,000 KUSD` (10,000,000,000 base units) to the **policy owner**, which for policy #3 is the keeper account, not the demo wallet — the UI says so next to the button. `https://stellar.expert/explorer/testnet/tx/20f87807661971613ad1680738d4a21ab1a38842140c1951fd74c2484b86d824`
   - After the video run, a fresh state read (ledger `6392681`, close time `1797987062`) returned: demo active `17`, ripe `14` (replacement policies were still ripening), payout card policy `#4`, cheat card policy `#2`; pools: market 1 free `500,000,000,000` reserved `0`; market 2 free `498,020,000,000` reserved `2,000,000,000`; market 3 free `811,900,000,000` reserved `170,000,000,000`.
-- Cron footnote: __CRON_STATUS__
+- Clean-clone check of the public repo (`git clone --depth 1 https://github.com/Charles-ace/kleep.git` at `cde98d9`, in a fresh directory): `npm ci --no-audit --no-fund` installed 66 packages; `npm run build` completed (Next.js 16.5.3, static `/` and `/app`, dynamic API routes); `npm start -- -p 3133` ran the documented one-command `next build && next start` and served `http://localhost:3133/` with HTTP 200 (49,629 bytes). The server was stopped afterwards.
+- Scheduled `schedule` runs observed on the v1 contract: **51267237323** (2026-12-23T06:35:09Z, success; `demo_status active 17, ripe 17`, `real_cheat_status fresh 2`, `run_done`, no demo claim) and **51353386241** (2026-12-23T14:15:06Z, success; `demo_status active 17, ripe 17`, `real_cheat_status fresh 2`, `run_done`, no demo claim). GitHub Actions cron is best-effort and can be delayed by hours; between 00:40Z and 14:15Z only two runs executed instead of one every 10 minutes. Post-v2 scheduled runs are recorded in the v2 section below.
+
+## 10b. Kleep v2 live evidence (active contract)
+
+- Local keeper pass against v2 (2026-12-23T15:25–15:28Z, `KEEPER_SECRET` from local keystore, log `v2_keeper_1.log`): started at ledger `6403170`, `policies 0`; bought 16 XLM demo policies (policies 1–16, 1,000 KUSD cover each; first buy tx `fa2dfcc87fb243d3792d96795292898103162b13581be1bc1aa12070a93bb27a`, last `1c1a146787ce29f1894c52df4ab1bb18abf3ab443cbfd10aba3d536efaa0520e`); then `real_cheat_status fresh 0, target 2, fresh_window_s 129600` and bought 2 healthy USDC 100 KUSD-cover policies (policies 17 and 18; txs `b0dd488bc50f9b48b665a8a0bc9abec6f78b3105a346f44bbccdbae423de1a4d` and `d2f948010f8f4641799ed7789be04ef53ae3d8ed41287abed54b357140bae995`). These real buys passed the live `PriceShaky` guard (the last 10 Reflector USDC ticks were `$0.999740`–`$0.999857`, all above `$0.995`). No demo claim was executed.
+- `get_policy(17)` confirms the 24-hour wait: `bought_at 1798039668`, `eligible_from 1798126200`, `ends_at 1798644468`, `claim_deadline 1798666068`, `status Open`, `cover 1000000000`, `fee 10000000`.
+- Live 24-hour rejection: simulating `claim(17, 1798039800)` (a finished 10-tick window inside the first 24 hours after purchase) returned `HostError: Error(Contract, #2)` = `TooEarly`, checked before any oracle readings or money movement.
+- Live `PriceShaky` #11 rejection has **not** been observed on-chain yet because Reflector's USDT/USDC prices have stayed above `$0.995` since v2 deployment; break tests 11 and 13 cover it deterministically against the same contract code.
 
 ## 11. NOT DONE / limitations
 

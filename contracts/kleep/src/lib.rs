@@ -15,6 +15,9 @@ pub const WINDOW_SPAN: u64 = TICK * (WINDOW_TICKS as u64 - 1);
 pub const MIN_READINGS: u32 = 8;
 /// The newest oracle tick must be no more than ten minutes old to buy.
 pub const MAX_PRICE_AGE: u64 = 600;
+/// Real-market buys need the last ten ticks at or above this price
+/// ($0.995 with Reflector's 14 decimals), with at least eight present.
+pub const MIN_SHAKY_PRICE: i128 = 99_500_000_000_000;
 /// Claims stay open for six hours after the policy ends.
 pub const CLAIM_GRACE: u64 = 6 * 60 * 60;
 /// Touched markets/policies/free/reserved entries are extended to thirty days
@@ -59,6 +62,7 @@ pub enum Error {
     AlreadyBelowFloor = 8,
     StalePrice = 9,
     PoolShort = 10,
+    PriceShaky = 11,
 }
 
 #[contracttype]
@@ -242,11 +246,34 @@ impl Kleep {
         if now.saturating_sub(latest.timestamp) > MAX_PRICE_AGE {
             return Err(Error::StalePrice);
         }
-        // Gemini-approved Option 1: only real markets reject a buy while the
-        // newest price is already below the floor. DEMO markets skip this one
-        // check; every other buy and claim rule still applies.
-        if !market.is_demo && latest.price < market.floor {
-            return Err(Error::AlreadyBelowFloor);
+        // Real markets only. Demo markets skip both buy-time checks
+        // (AlreadyBelowFloor and PriceShaky); stale-price, solvency and every
+        // claim rule still apply to every market.
+        if !market.is_demo {
+            if latest.price < market.floor {
+                return Err(Error::AlreadyBelowFloor);
+            }
+            // PriceShaky: read the ten ticks ending at the newest oracle tick.
+            // Any found reading below $0.995, or fewer than eight readings,
+            // rejects the buy.
+            let mut recent_found = 0u32;
+            let mut shaky = false;
+            for i in 0u32..WINDOW_TICKS {
+                let back = (i as u64) * TICK;
+                let ts = match latest.timestamp.checked_sub(back) {
+                    Some(ts) => ts,
+                    None => break,
+                };
+                if let Some(reading) = oracle.price(&market.asset, &ts) {
+                    recent_found += 1;
+                    if reading.price < MIN_SHAKY_PRICE {
+                        shaky = true;
+                    }
+                }
+            }
+            if recent_found < MIN_READINGS || shaky {
+                return Err(Error::PriceShaky);
+            }
         }
 
         let fee = cover * (market.fee_bps as i128) / 10_000;
@@ -557,10 +584,13 @@ mod test {
 
     const UNIT: i128 = 10_000_000; // 7 decimal test-dollar units
     const FLOOR: i128 = 98_000_000_000_000; // $0.98, Reflector 14 decimals
-    const ABOVE: i128 = 99_000_000_000_000; // $0.99
+    const ABOVE: i128 = 99_000_000_000_000; // $0.99, above floor but below $0.995
     const BELOW: i128 = 97_000_000_000_000; // $0.97
+    const HEALTHY: i128 = 99_700_000_000_000; // $0.997, real-market buy allowed
+    const SHAKY: i128 = 99_400_000_000_000; // $0.994, below the $0.995 buy threshold
     const T0: u64 = 1_800_000_000; // aligned to 300s
     const BUY_AT: u64 = T0 + 37;
+    const DAY: u64 = 24 * 60 * 60;
 
     #[contracttype]
     #[derive(Clone)]
@@ -631,7 +661,7 @@ mod test {
             &Asset::Other(symbol_short!("USDC")),
             &FLOOR,
             &100u32,
-            &3_600u64,
+            &DAY,
             &(7u64 * 24 * 60 * 60),
             &false,
         );
@@ -689,8 +719,22 @@ mod test {
         }
     }
 
+    /// Fill `count` recent ticks ending at `latest_ts`, each at `price`.
+    fn seed_recent(s: &Setup, asset: Asset, latest_ts: u64, count: u32, price: i128) {
+        for i in 0..count {
+            oracle(s).set_price(&asset, &(latest_ts - i as u64 * TICK), &price);
+        }
+    }
+
+    /// A real-market buyer needs a fresh newest tick and ten healthy recent
+    /// readings at or above $0.995.
+    fn seed_healthy_real(s: &Setup) {
+        seed_recent(s, usdc_asset(), BUY_AT, 10, HEALTHY);
+        set_last(s, usdc_asset(), BUY_AT, HEALTHY);
+    }
+
     fn buy_ready(s: &Setup) -> u32 {
-        set_last(s, usdc_asset(), BUY_AT, ABOVE);
+        seed_healthy_real(s);
         client(s).buy(&s.buyer, &s.usdc, &(100 * UNIT))
     }
 
@@ -769,8 +813,7 @@ mod test {
     #[test]
     fn test_7_withdraw_cannot_touch_reserved_money() {
         let s = setup();
-        set_last(&s, usdc_asset(), BUY_AT, ABOVE);
-        client(&s).buy(&s.buyer, &s.usdc, &(100 * UNIT));
+        let _policy_id = buy_ready(&s);
         let pool = client(&s).get_pool(&s.usdc);
         // Pool started with 1000, reserved 100, and received a 1% fee (1).
         assert_eq!(pool.reserved, 100 * UNIT);
@@ -802,7 +845,7 @@ mod test {
     #[test]
     fn test_9_two_policies_cannot_reserve_same_money() {
         let s = setup();
-        set_last(&s, usdc_asset(), BUY_AT, ABOVE);
+        seed_healthy_real(&s);
         // Deposit only 60 more so total free is 1060 before buys.
         client(&s).deposit(&s.usdc, &(60 * UNIT));
         client(&s).buy(&s.buyer, &s.usdc, &(600 * UNIT));
@@ -1003,7 +1046,7 @@ mod test {
             &Asset::Other(symbol_short!("USDT")),
             &FLOOR,
             &100u32,
-            &3_600u64,
+            &DAY,
             &(7u64 * 24 * 60 * 60),
             &false,
         );
@@ -1024,13 +1067,74 @@ mod test {
         assert_eq!(m.asset, usdc_asset());
         assert_eq!(m.floor, FLOOR);
         assert_eq!(m.fee_bps, 100);
-        assert_eq!(m.waiting_time, 3_600);
+        assert_eq!(m.waiting_time, DAY);
         assert_eq!(m.cover_length, 7 * 24 * 60 * 60);
         assert!(!m.is_demo);
         let x = client(&s).get_market(&s.xlm);
         assert!(x.is_demo);
+        assert_eq!(x.waiting_time, 0);
         assert_eq!(client(&s).get_market_count(), 2);
         assert_eq!(client(&s).get_policy_count(), 0);
         let _ = &s.admin;
+    }
+
+    #[test]
+    fn test_11_buy_with_one_recent_reading_below_995_is_rejected() {
+        let s = setup();
+        seed_healthy_real(&s);
+        // Ten healthy ticks, but one of the last ten printed $0.994.
+        oracle(&s).set_price(&usdc_asset(), &(BUY_AT - 4 * TICK), &SHAKY);
+        let res = client(&s).try_buy(&s.buyer, &s.usdc, &(100 * UNIT));
+        assert_eq!(res, Err(Ok(Error::PriceShaky)));
+
+        // Exactly $0.995 is not below $0.995 and is accepted.
+        oracle(&s).set_price(
+            &usdc_asset(),
+            &(BUY_AT - 4 * TICK),
+            &MIN_SHAKY_PRICE,
+        );
+        let policy_id = client(&s).buy(&s.buyer, &s.usdc, &(100 * UNIT));
+        assert_eq!(policy_id, 1);
+    }
+
+    #[test]
+    fn test_12_claim_using_first_24_hours_is_rejected() {
+        let s = setup();
+        let policy_id = buy_ready(&s);
+        let policy = client(&s).get_policy(&policy_id);
+        assert_eq!(policy.eligible_from, first_tick_at_or_after(BUY_AT + DAY));
+
+        // Last complete window whose ticks all fall in the first 24 hours.
+        let early = policy.eligible_from - TICK - WINDOW_SPAN;
+        assert!(early >= T0);
+        assert!(early + WINDOW_SPAN <= BUY_AT + DAY);
+        fill_ticks(&s, usdc_asset(), early, 10, BELOW);
+        set_time(&s, early + WINDOW_SPAN + 1);
+        let res = client(&s).try_claim(&policy_id, &early);
+        assert_eq!(res, Err(Ok(Error::TooEarly)));
+
+        // The first window at eligible_from (after 24 hours) pays.
+        let w = policy.eligible_from;
+        fill_ticks(&s, usdc_asset(), w, 10, BELOW);
+        set_time(&s, w + WINDOW_SPAN + 1);
+        let token = TokenClient::new(&s.env, &s.token);
+        let before = token.balance(&s.buyer);
+        let paid = client(&s).claim(&policy_id, &w);
+        assert_eq!(paid, 100 * UNIT);
+        assert_eq!(token.balance(&s.buyer), before + 100 * UNIT);
+    }
+
+    #[test]
+    fn test_13_buy_with_only_7_recent_readings_is_rejected() {
+        let s = setup();
+        seed_recent(&s, usdc_asset(), BUY_AT, 7, HEALTHY);
+        set_last(&s, usdc_asset(), BUY_AT, HEALTHY);
+        let res = client(&s).try_buy(&s.buyer, &s.usdc, &(100 * UNIT));
+        assert_eq!(res, Err(Ok(Error::PriceShaky)));
+
+        // An eighth recent reading is enough.
+        oracle(&s).set_price(&usdc_asset(), &(BUY_AT - 7 * TICK), &HEALTHY);
+        let policy_id = client(&s).buy(&s.buyer, &s.usdc, &(100 * UNIT));
+        assert_eq!(policy_id, 1);
     }
 }

@@ -8,7 +8,7 @@ Live deployment: **Stellar testnet only**. Nothing here is audited, real coverag
 |---|---|---|
 | **REAL** | Real data or real on-chain execution on Stellar testnet | Reflector oracle prices; Kleep contract rules and payouts |
 | **DEMO** | A real on-chain market whose *floor placement* is deliberately unrealistic so a payout can be demonstrated | XLM demo market (market 3) |
-| **STAND-IN** | Play money or a testnet stand-in for a real-world role; it exercises real code but is not the real thing | KUSD test dollar (contract, balances, fees, payouts); the keeper / underwriter account |
+| **STAND-IN** | Play money or a testnet stand-in for a real-world role; it exercises real code but is not the real thing | KUSD test dollar (contract, balances, fees, payouts); the testnet underwriter and keeper accounts |
 | **PLACEHOLDER** | A numeric parameter chosen for the prototype, not calibrated from a market | Fee rates (100 bps = 1% on all three markets) |
 
 ## Item by item
@@ -19,7 +19,8 @@ Live deployment: **Stellar testnet only**. Nothing here is audited, real coverag
 | Kleep contract | **REAL** | Soroban contract at `CCX6XYME3Y6IASUJIQ5FHNB6EBL2C2TVKC62256BVFQIPPALCE2YEAMH` on Stellar testnet. Immutable terms, no upgrade path, no admin setters. |
 | Contract rules & payouts | **REAL** (testnet) | Every buy, rejection, claim and release is executed by the deployed contract on Stellar testnet. Payouts are real token transfers of KUSD from the contract's reserved pool to the policy owner. They are real *testnet* execution, not real dollars. |
 | KUSD test dollar | **STAND-IN** | Custom Soroban token `CD6RP7OENUNTUGVIWAYU2IK6WAJG4I4DWKEEQ42WZOHJEI35UMJKXUM5`, 7 decimals, with public `faucet` (1,000 KUSD per call), admin `mint`, `transfer`, `balance` and read helpers. It stands in for a stablecoin dollar. All pools, fees, cover and payouts are denominated in KUSD. It is play money. |
-| Underwriter / keeper account | **STAND-IN** | One testnet account, `GBOJ622QUVXJUPOUZLUYXUZUBFS66EZAJ6EF7ZW7QJVOTQ5L5EZ2CT6L`. Not an insurer, market maker or custodian. It is the admin/underwriter for v1 and runs the automated keeper via GitHub Actions. Its signing key lives only in GitHub Actions secrets and the operator's local environment; it is never shipped to the browser. |
+| Underwriter / keeper accounts | **STAND-IN** | Two testnet accounts: underwriter/admin `GB75HNXC57UBX24RKXPPLSL6N5MKATPIHEOFA562E47AVQRQG5HEHP7A` and automated keeper `GBOJ622QUVXJUPOUZLUYXUZUBFS66EZAJ6EF7ZW7QJVOTQ5L5EZ2CT6L`. Neither is an insurer, market maker or custodian. The underwriter deposits and withdraws free pool money and creates markets; the keeper calls only public contract functions. Their signing keys live only in the operator's local environment; the keeper key is also a GitHub Actions secret and is never shipped to the browser. |
+| Real-market buy rules | **REAL** (testnet) | USDT and USDC buys wait 24 hours after purchase before any claim window is eligible, and reject with `PriceShaky` (#11) if any of the last 10 Reflector readings is below `$0.995` or fewer than 8 exist. See the XLM disclosure below for the demo exemption. |
 | XLM demo market (market 3) | **DEMO** | The only deliberately unrealistic market. Floor `$0.50` against an XLM spot around `$0.11`; waiting time is "next tick"; term is 24 hours. |
 | Fee rates | **PLACEHOLDER** | `fee_bps = 100` (1%) on all markets. Chosen to exercise the fee path, not a market-calibrated premium. |
 | Demo wallet | **STAND-IN** | A throwaway Stellar keypair generated in the visitor's browser tab, funded with free testnet XLM via Friendbot and 1,000 KUSD via the public faucet. Testnet only; never send real funds to it. |
@@ -29,13 +30,14 @@ Live deployment: **Stellar testnet only**. Nothing here is audited, real coverag
 
 | Market | Label | Disclosure |
 |---|---|---|
-| XLM demo (market 3) | **DEMO** | DEMO: `is_demo = true` immutable flag sets floor above spot and skips buy-time `AlreadyBelowFloor` only; stale-price, solvency, and all 7 on-chain claim rules are identical to real markets. |
+| XLM demo (market 3) | **DEMO** | DEMO: `is_demo = true` immutable flag sets floor above spot and skips the buy-time `AlreadyBelowFloor` and real-market `PriceShaky` checks only; stale-price, solvency, and all 7 on-chain claim rules are identical to real markets. |
 
 What that means in code (see `contracts/kleep/src/lib.rs`):
 
 - `Market.is_demo` is stored at creation and never changes. `get_market` returns it; the app displays it.
-- `buy` checks `StalePrice` on every market, checks `AlreadyBelowFloor` only when `!market.is_demo`, and always checks `PoolShort`.
-- `claim` and `preview_claim` apply the same seven rules on every market: `NotAligned` (#1), `TooEarly` (#2), `WindowNotFinished` (#3), `ClaimClosed` (#4), `NotEnoughReadings` (#5), `PriceHeld` (#6), `AlreadyPaid` (#7).
+- Real USDT/USDC markets are created with `waiting_time = 86_400` (24 hours); XLM demo keeps `waiting_time = 0` (first tick after purchase).
+- `buy` checks `StalePrice` on every market; checks `AlreadyBelowFloor` and the real-market `PriceShaky` rule (last 10 ticks ending at the newest oracle tick: every found reading must be `>= $0.995` and at least 8 must exist) only when `!market.is_demo`; and always checks `PoolShort`.
+- `claim` and `preview_claim` apply the same seven rules on every market: `NotAligned` (#1), `TooEarly` (#2), `WindowNotFinished` (#3), `ClaimClosed` (#4), `NotEnoughReadings` (#5), `PriceHeld` (#6), `AlreadyPaid` (#7). `TooEarly` covers any window starting before `eligible_from`, including windows in the first 24 hours after a real-market buy.
 - `release` applies to every market identically.
 - The demo market is there so the live app always has a ripe policy to demonstrate a payout; the keeper never auto-claims demo policies.
 

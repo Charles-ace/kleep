@@ -13,7 +13,7 @@ Kleep is a hackathon prototype built for Stellar Hacks: Full Orbit (DoraHacks). 
 | Label | Meaning |
 |---|---|
 | **REAL** | Live Reflector oracle prices on Stellar testnet (14 decimals, 5-minute ticks) and immutable Kleep contract rules with real testnet payouts |
-| **DEMO** | The XLM demo market: `is_demo = true` immutable flag sets a floor above spot and skips **only** the buy-time `AlreadyBelowFloor` check |
+| **DEMO** | The XLM demo market: `is_demo = true` immutable flag sets a floor above spot and exempts it from the real-market buy-time `AlreadyBelowFloor` and `PriceShaky` checks only |
 | **STAND-IN** | Test dollar `KUSD` (a custom 7-decimal token we deploy and faucet), and the testnet keeper/underwriter account |
 | **PLACEHOLDER** | Fee rates (100 bps = 1% on every market), chosen to exercise the fee path, not calibrated |
 
@@ -27,17 +27,18 @@ Three markets are created once at deployment and never change:
 
 | Market | Asset | Floor | Waiting time | Length | Kind |
 |---|---|---|---|---|---|
-| 1 | USDT (Stellar classic asset) | `$0.98` | 1 hour | 7 days | **REAL** |
-| 2 | USDC (Stellar classic asset) | `$0.98` | 1 hour | 7 days | **REAL** |
+| 1 | USDT (Stellar classic asset) | `$0.98` | 24 hours | 7 days | **REAL** |
+| 2 | USDC (Stellar classic asset) | `$0.98` | 24 hours | 7 days | **REAL** |
 | 3 | XLM (native, priced by Reflector) | `$0.50` (far above spot) | next tick | 24 hours | **DEMO** |
 
 **Buy (`buy(buyer, market, cover)`)** — anyone can buy. The contract reads Reflector's newest price and rejects:
 
 - `StalePrice` (#9) if the newest price is older than 10 minutes.
-- `AlreadyBelowFloor` (#8) if spot is already below the floor — **real markets only**. Demo markets skip this one check because their floor is set above spot on purpose.
+- `AlreadyBelowFloor` (#8) if spot is already below the floor — **real markets only**.
+- `PriceShaky` (#11) if any of the last 10 readings is below `$0.995`, or fewer than 8 exist — **real USDT/USDC markets only**. The XLM demo market is exempt.
 - `PoolShort` (#10) if the free pool cannot reserve the full cover.
 
-On success the buyer pays `fee_bps` of the cover in KUSD (fee is added to the free pool), the cover is moved from free to reserved, and a policy records `bought_at`, `eligible_from`, `ends_at` and `claim_deadline`.
+On success the buyer pays `fee_bps` of the cover in KUSD (fee is added to the free pool), the cover is moved from free to reserved, and a policy records `bought_at`, `eligible_from`, `ends_at` and `claim_deadline`. On the real USDT/USDC markets `eligible_from` is the first 5-minute tick at or after `bought_at + 24 hours`; on the XLM demo market it is the next tick.
 
 **Claim (`claim(policy_id, window_start)`)** — permissionless; the payout always goes to the **policy owner**. It pays the full cover once if and only if:
 
@@ -53,7 +54,9 @@ Missing readings are not breaches — they simply do not count toward the eight.
 
 ### Time and oracle history: read this before buying
 
-**Claims depend on roughly 21 hours of oracle price history, and a payout not claimed in time is lost.** A claim is never decided from one live price: the contract re-reads ten Reflector ticks across a 45-minute window (with at least 8 of them present), and that window has to sit after the waiting time and finish inside the term. The XLM demo policy lives 24 hours, so its later claim windows rest on the better part of a day of on-chain price history (~21 hours of usable history after the first eligible ticks). The real USDT/USDC markets apply the same ten-tick rule over a 7-day term. If the oracle history is missing ticks, your window can fail; and if nobody claims before the 6-hour deadline, the cover returns to the pool and the payout is gone.
+**Claims depend on roughly 21 hours of oracle price history, and a payout not claimed in time is lost.** A claim is never decided from one live price: the contract re-reads ten Reflector ticks across a 45-minute window (with at least 8 of them present), and that window has to sit after the waiting time and finish inside the term. The XLM demo policy lives 24 hours, so its later claim windows rest on the better part of a day of on-chain price history (~21 hours of usable history after the first eligible ticks). The real USDT/USDC markets apply the same ten-tick rule over a 7-day term after a 24-hour waiting period. If the oracle history is missing ticks, your window can fail; and if nobody claims before the 6-hour deadline, the cover returns to the pool and the payout is gone.
+
+**A crash that is predicted more than a day ahead can still be bought into.** The 24-hour wait on USDT/USDC applies before a policy becomes eligible to claim — it does not stop a purchase today. If the market is still healthy at purchase time (spot at or above the floor, and all of the last ten readings at or above `$0.995` with at least eight present), cover can be bought now, becomes claimable after the 24-hour wait, and can pay on a depeg that arrives later in the 7-day term.
 
 ### Named contract errors
 
@@ -69,8 +72,9 @@ Missing readings are not breaches — they simply do not count toward the eight.
 | #8 | `AlreadyBelowFloor` | real-market buy while spot is below floor |
 | #9 | `StalePrice` | newest oracle price is older than 10 minutes |
 | #10 | `PoolShort` | free pool cannot reserve the cover or honour a withdrawal |
+| #11 | `PriceShaky` | real-market buy when any of the last 10 ticks is below `$0.995`, or fewer than 8 exist |
 
-All ten have break tests in the contract test suite (`18/18` passing; see [`EVIDENCE.md`](./EVIDENCE.md)).
+All eleven have break tests in the contract test suite (`21/21` passing; see [`EVIDENCE.md`](./EVIDENCE.md)).
 
 ---
 
@@ -135,9 +139,9 @@ Every run, [`scripts/keeper.mjs`](./scripts/keeper.mjs):
 2. Scans every Open policy. For **real** USDT/USDC policies only, claims the latest finished 10-tick window when the simulated claim would pay (i.e. every found reading is below the floor). **It never auto-claims demo policies.**
 3. Releases any Open policy whose 6-hour claim deadline has passed, returning reserved cover to its pool.
 4. Keeps the XLM demo market stocked: counts Open demo policies and buys 1,000 KUSD-cover demo policies until there are `TARGET_ACTIVE_DEMO = 16` active (a buffer above `MIN_RIPE_DEMO = 5`, because each payout consumes one ripe policy and a replacement takes ~45 minutes to ripen; each policy runs 24 hours). If the keeper's KUSD runs low for fees it calls the public faucet.
-5. Keeps the **"Try to cheat"** card alive: maintains `TARGET_FRESH_REAL = 2` Open USDC policies whose claim deadlines are more than 4 hours away, buying 100 KUSD-cover USDC policies (fee 1 KUSD) when needed. Each has a 7-day term, so replacements are bought well before the oldest expires.
+5. Keeps the **"Try to cheat"** card alive: maintains `TARGET_FRESH_REAL = 2` Open USDC policies whose claim deadlines are more than **36 hours** away, buying 100 KUSD-cover USDC policies (fee 1 KUSD) when needed. Real-market policies need ~25 hours before a finished claim window exists, so the 36-hour buffer buys replacements in time for them to ripen before the old ones expire.
 
-Keeper address (public; it is also the v1 underwriter): `GBOJ622QUVXJUPOUZLUYXUZUBFS66EZAJ6EF7ZW7QJVOTQ5L5EZ2CT6L`.
+Keeper address (public): `GBOJ622QUVXJUPOUZLUYXUZUBFS66EZAJ6EF7ZW7QJVOTQ5L5EZ2CT6L`. Underwriter/admin address (public): `GB75HNXC57UBX24RKXPPLSL6N5MKATPIHEOFA562E47AVQRQG5HEHP7A`.
 
 ---
 
@@ -145,10 +149,12 @@ Keeper address (public; it is also the v1 underwriter): `GBOJ622QUVXJUPOUZLUYXUZ
 
 | Thing | Contract / account | Explorer |
 |---|---|---|
-| Kleep contract | `CCX6XYME3Y6IASUJIQ5FHNB6EBL2C2TVKC62256BVFQIPPALCE2YEAMH` | https://stellar.expert/explorer/testnet/contract/CCX6XYME3Y6IASUJIQ5FHNB6EBL2C2TVKC62256BVFQIPPALCE2YEAMH |
+| Kleep contract (v2, active; 24h wait + `PriceShaky`) | `CBRNC6QDSJDQ7BK2GVQRXEPHPBUZ2GRWQLCDMH7HLARHPYHG7QUDY4TU` | https://stellar.expert/explorer/testnet/contract/CBRNC6QDSJDQ7BK2GVQRXEPHPBUZ2GRWQLCDMH7HLARHPYHG7QUDY4TU |
+| Kleep contract (v1, historical; 1h wait, no `PriceShaky`) | `CCX6XYME3Y6IASUJIQ5FHNB6EBL2C2TVKC62256BVFQIPPALCE2YEAMH` | https://stellar.expert/explorer/testnet/contract/CCX6XYME3Y6IASUJIQ5FHNB6EBL2C2TVKC62256BVFQIPPALCE2YEAMH |
 | KUSD stand-in token | `CD6RP7OENUNTUGVIWAYU2IK6WAJG4I4DWKEEQ42WZOHJEI35UMJKXUM5` | https://stellar.expert/explorer/testnet/contract/CD6RP7OENUNTUGVIWAYU2IK6WAJG4I4DWKEEQ42WZOHJEI35UMJKXUM5 |
 | Reflector oracle (external) | `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` | https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63 |
-| Keeper / underwriter account | `GBOJ622QUVXJUPOUZLUYXUZUBFS66EZAJ6EF7ZW7QJVOTQ5L5EZ2CT6L` | https://stellar.expert/explorer/testnet/account/GBOJ622QUVXJUPOUZLUYXUZUBFS66EZAJ6EF7ZW7QJVOTQ5L5EZ2CT6L |
+| Keeper account | `GBOJ622QUVXJUPOUZLUYXUZUBFS66EZAJ6EF7ZW7QJVOTQ5L5EZ2CT6L` | https://stellar.expert/explorer/testnet/account/GBOJ622QUVXJUPOUZLUYXUZUBFS66EZAJ6EF7ZW7QJVOTQ5L5EZ2CT6L |
+| Underwriter / admin account | `GB75HNXC57UBX24RKXPPLSL6N5MKATPIHEOFA562E47AVQRQG5HEHP7A` | https://stellar.expert/explorer/testnet/account/GB75HNXC57UBX24RKXPPLSL6N5MKATPIHEOFA562E47AVQRQG5HEHP7A |
 
 The Kleep constructor stores admin, token and oracle once; there are **no setters, no upgrade path, and no admin function that changes the oracle or moves reserved money**. The underwriter can only `deposit` and `withdraw` free money (`withdraw` rejects anything that would dip into reserved cover). Full hashes, transactions and raw outputs are in [`EVIDENCE.md`](./EVIDENCE.md).
 
@@ -161,7 +167,7 @@ app/                  Next.js App Router: landing /, app /app, API routes, style
 components/           UI: floor lane, reading dots, live markets, app workspace
 lib/                  config (public addresses), format helpers, chain client
 scripts/keeper.mjs    keeper (--once or loop)
-contracts/kleep/      Soroban contract source + 18 tests
+contracts/kleep/      Soroban contract source + 21 tests
 contracts/kleep-usd/  KUSD stand-in token source + test
 .github/workflows/    keeper workflow (every 10 minutes)
 DESIGN.md             approved "Quiet Ledger" design grammar
@@ -174,7 +180,7 @@ AGENTS.md             notes for agents working on this repo
 
 ## Status and unfinished scope
 
-Done and verified on Stellar testnet: contract + token deployed, markets seeded, keeper logic running (locally and via GitHub Actions), first real demo payout, real `PriceHeld` rejection evidence, tests 18/18, live web app, documentation.
+Done and verified on Stellar testnet: contract + token deployed, markets seeded, keeper logic running (locally and via GitHub Actions), real demo payout, real `PriceHeld` rejection evidence, tests 21/21, live web app, documentation.
 
 Not done / known limits:
 

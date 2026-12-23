@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import FloorLane from "./FloorLane";
 import LabelBadge from "./LabelBadge";
 import ReadingsGrid, { ReadingsLegend } from "./ReadingsGrid";
@@ -173,9 +173,10 @@ function MarketCard({ market }) {
       </p>
       {market.isDemo && (
         <p className="market-note">
-          <code>is_demo = true</code> sets the floor above spot and skips only
-          the buy-time <code>AlreadyBelowFloor</code> check. Every claim rule is
-          identical to real markets.
+          <code>is_demo = true</code> sets the floor above spot and skips the
+          buy-time <code>AlreadyBelowFloor</code> and real-market{" "}
+          <code>PriceShaky</code> checks only. Every claim rule is identical to
+          real markets.
         </p>
       )}
     </article>
@@ -271,7 +272,7 @@ function PayoutCard({
 }) {
   if (!card) {
     return (
-      <article className="action-card action-card-payout">
+      <article className="action-card action-card-payout" id="payout">
         <header className="action-card-head">
           <div>
             <p className="action-kicker">CARD 01 · RIPE DEMO POLICY</p>
@@ -300,7 +301,7 @@ function PayoutCard({
   const floorUsd = formatUsd(priceFromRaw(card.floor), 2);
 
   return (
-    <article className="action-card action-card-payout">
+    <article className="action-card action-card-payout" id="payout">
       <header className="action-card-head">
         <div>
           <p className="action-kicker">CARD 01 · RIPE DEMO POLICY</p>
@@ -401,7 +402,7 @@ function PayoutCard({
 function CheatCard({ card, busy, result, onCheat }) {
   if (!card || card.error) {
     return (
-      <article className="action-card action-card-cheat">
+      <article className="action-card action-card-cheat" id="cheat">
         <header className="action-card-head">
           <div>
             <p className="action-kicker">CARD 02 · HEALTHY REAL POLICY</p>
@@ -411,9 +412,11 @@ function CheatCard({ card, busy, result, onCheat }) {
         </header>
         <div className="empty-card">
           <p>
-            No healthy open USDC policy is available right now. The keeper and
-            the demo wallet can open real-market policies; a healthy policy has
-            all ten ticks at or above its floor.
+            No healthy USDC policy has a finished claim window yet. Real
+            markets wait 24 hours after buying, so a fresh policy needs about
+            25 hours before its first finished window. The keeper keeps USDC
+            policies open and this card fills in automatically once one
+            qualifies.
           </p>
         </div>
       </article>
@@ -428,7 +431,7 @@ function CheatCard({ card, busy, result, onCheat }) {
   const isBusy = busy === "cheat";
 
   return (
-    <article className="action-card action-card-cheat">
+    <article className="action-card action-card-cheat" id="cheat">
       <header className="action-card-head">
         <div>
           <p className="action-kicker">CARD 02 · HEALTHY REAL POLICY</p>
@@ -779,6 +782,7 @@ export default function KleepApp() {
   const [cheatResult, setCheatResult] = useState(null);
   const [lastTx, setLastTx] = useState(null);
   const [copied, setCopied] = useState(false);
+  const lastHashScrollRef = useRef(null);
 
   const fetchState = useCallback(
     async (address) => {
@@ -832,6 +836,30 @@ export default function KleepApp() {
     const timer = setInterval(() => refresh(), POLL_MS);
     return () => clearInterval(timer);
   }, [refresh]);
+
+  // Deep links from the landing page (/app#payout, /app#cheat, /app#wallet)
+  // must wait until the async state has rendered the target card, otherwise
+  // the browser jumps before the element exists.
+  useEffect(() => {
+    function scrollToHash() {
+      const hash = window.location.hash;
+      if (!hash) return;
+      if (lastHashScrollRef.current === hash) return;
+      const id = decodeURIComponent(hash.slice(1));
+      if (!["payout", "cheat", "wallet"].includes(id)) return;
+      const el = document.getElementById(id);
+      if (!el) return;
+      lastHashScrollRef.current = hash;
+      window.setTimeout(() => {
+        document
+          .getElementById(id)
+          ?.scrollIntoView({ behavior: "auto", block: "start" });
+      }, 120);
+    }
+    if (state) scrollToHash();
+    window.addEventListener("hashchange", scrollToHash);
+    return () => window.removeEventListener("hashchange", scrollToHash);
+  }, [state]);
 
   const payoutPolicyId = state?.demo?.payout?.policyId ?? null;
   const cheatPolicyId = state?.cheat?.policyId ?? null;
@@ -1222,8 +1250,11 @@ export default function KleepApp() {
                 at or after <code>eligible_from</code>, end inside the policy
                 term, and be claimed within six hours of term end. Missing ticks
                 do not count as breaches. A single found reading at or above the
-                floor blocks the payout. Claim pays the owner; release returns
-                unclaimed cover to the pool.
+                floor blocks the payout. Real USDT/USDC policies wait 24 hours
+                after buying, and their buy is rejected with{" "}
+                <code>PriceShaky</code> if any of the last ten readings is below
+                $0.995 or fewer than eight exist. Claim pays the owner; release
+                returns unclaimed cover to the pool.
               </p>
               <div className="app-rule-links">
                 <a

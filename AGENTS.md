@@ -8,16 +8,17 @@ Parametric downside cover for stablecoins. Markets are immutable at creation; th
 
 ## Ground rules
 
-1. **Never redeploy or replace the deployed contracts without explicit user approval.** Deployed Kleep: `CCX6XYME3Y6IASUJIQ5FHNB6EBL2C2TVKC62256BVFQIPPALCE2YEAMH`. Deployed KUSD: `CD6RP7OENUNTUGVIWAYU2IK6WAJG4I4DWKEEQ42WZOHJEI35UMJKXUM5`. Constants live in `lib/config.js`.
+1. **Never redeploy or replace the deployed contracts without explicit user approval.** Active Kleep v2 (24-hour real wait + `PriceShaky` #11): `CBRNC6QDSJDQ7BK2GVQRXEPHPBUZ2GRWQLCDMH7HLARHPYHG7QUDY4TU`. Historical Kleep v1 (1-hour real wait, no `PriceShaky`, left untouched on-chain): `CCX6XYME3Y6IASUJIQ5FHNB6EBL2C2TVKC62256BVFQIPPALCE2YEAMH`. Deployed KUSD: `CD6RP7OENUNTUGVIWAYU2IK6WAJG4I4DWKEEQ42WZOHJEI35UMJKXUM5`. Constants live in `lib/config.js`. The v2 deployment was performed after explicit user approval on 2026-12-23; future replacements need the same approval and a new Gate 0 evidence record.
 2. **No upgrades, no admin setters for the oracle, no admin path that moves reserved money.** The constructor stores admin, token and oracle once. `withdraw` can only take free money; reserved cover is released only after the claim deadline via `release`.
 3. **Only Reflector prices.** No other oracle, no fallback price, no mock/replay data in deployed code. The only stub oracle is inside `#[cfg(test)]` in `contracts/kleep/src/lib.rs`.
-4. **Keep the demo exemption narrow.** `Market.is_demo` is immutable. DEMO markets skip **only** the buy-time `AlreadyBelowFloor` check. `StalePrice`, `PoolShort` and all seven claim rules apply identically to every market. Do not "fix" the demo floor to make it realistic — the demo market exists to demonstrate a payout.
+4. **Keep the demo exemption narrow.** `Market.is_demo` is immutable. DEMO markets keep their own rules: waiting is next tick, and they skip **only** the buy-time `AlreadyBelowFloor` and real-market `PriceShaky` checks. `StalePrice`, `PoolShort` and all seven claim rules apply identically to every market. Do not "fix" the demo floor to make it realistic — the demo market exists to demonstrate a payout.
 5. **Truth labels are part of the product.** Every claim about what is real carries one of: `REAL`, `DEMO`, `STAND-IN`, `PLACEHOLDER`. See `REAL_VS_MOCKED.md`. Do not remove labels from the UI, and keep the XLM demo disclosure exact:
-   > DEMO: `is_demo = true` immutable flag sets floor above spot and skips buy-time `AlreadyBelowFloor` only; stale-price, solvency, and all 7 on-chain claim rules are identical to real markets.
-6. **Claims are permissionless and pay the policy owner.** Keeper-owned policies pay the keeper account when claimed; the UI says so. Never imply a visitor clicking a claim receives the payout on a keeper-owned policy.
-7. **The keeper never auto-claims demo policies.** It claims qualifying open real (USDT/USDC) policies, releases expired policies, tops up active XLM demo policies to `TARGET_ACTIVE_DEMO = 16` (with at least `MIN_RIPE_DEMO = 5` ripe), and maintains fresh USDC policies for the cheat card (`TARGET_FRESH_REAL = 2`, 100 KUSD cover each).
-8. **Secrets never enter the repo, browser bundle, or logs.** `KEEPER_SECRET` is the only secret: it lives in GitHub Actions secrets and the operator's local environment. Never print it or commit `.env*` files. Run a secret scan before pushing.
-9. **Report only real output.** In docs, PRs and summaries, mark anything not run as **NOT DONE**. Do not claim tests, deploys, transactions or screenshots that did not happen.
+   > DEMO: `is_demo = true` immutable flag sets floor above spot and skips the buy-time `AlreadyBelowFloor` and real-market `PriceShaky` checks only; stale-price, solvency, and all 7 on-chain claim rules are identical to real markets.
+6. **Real-market buy and timing rules.** `buy` rejects `StalePrice` on every market, `AlreadyBelowFloor` and `PriceShaky` on real markets only, and `PoolShort` everywhere. `PriceShaky` (#11) means any of the last 10 readings ending at the newest oracle tick is below `$0.995` (`99_500_000_000_000`), or fewer than 8 readings exist. Real USDT/USDC markets are created with `waiting_time = 86_400` (24 hours); `eligible_from` is the first tick at or after `bought_at + waiting_time`, so any claim window starting in the first 24 hours returns `TooEarly`. The XLM demo market keeps `waiting_time = 0` (next tick) and a 24-hour term.
+7. **Claims are permissionless and pay the policy owner.** Keeper-owned policies pay the keeper account when claimed; the UI says so. Never imply a visitor clicking a claim receives the payout on a keeper-owned policy.
+8. **The keeper never auto-claims demo policies.** It claims qualifying open real (USDT/USDC) policies, releases expired policies, tops up active XLM demo policies to `TARGET_ACTIVE_DEMO = 16` (with at least `MIN_RIPE_DEMO = 5` ripe), and maintains fresh USDC policies for the cheat card (`TARGET_FRESH_REAL = 2`, 100 KUSD cover each, kept while claim deadline is more than `REAL_FRESH_WINDOW = 36h` away so replacements ripen through the 24h wait).
+9. **Secrets never enter the repo, browser bundle, or logs.** `KEEPER_SECRET` is the only secret: it lives in GitHub Actions secrets and the operator's local environment. Never print it or commit `.env*` files. Run a secret scan before pushing.
+10. **Report only real output.** In docs, PRs and summaries, mark anything not run as **NOT DONE**. Do not claim tests, deploys, transactions or screenshots that did not happen.
 
 ## Commands
 
@@ -50,7 +51,7 @@ cd contracts/kleep && ./build.sh
 cd contracts/kleep-usd && ./build.sh
 ```
 
-Expected Kleep test result: **18 passed** (all 10 break tests plus payout/release/auth/demo rules). Expected WASM SHA-256 for the deployed Kleep build: `cd86aacb2c45e2289d14479346f469b56d9bcef347689eb8f05c5d2c8cc3744d`. KUSD WASM SHA-256: `6b51a73d1594b4cd004c30a3568ca1b5a014f614d7fc4d365de2805633fecfa1`.
+Expected Kleep test result: **21 passed** (all 13 break tests plus payout/release/auth/demo rules). The WASM SHA-256 of the deployed contract (and the KUSD token) is recorded in [`EVIDENCE.md`](./EVIDENCE.md) from the real upload transaction.
 
 Changing contract source does **not** change the deployed addresses above. Any redeploy requires explicit approval and a new Gate 0 evidence record.
 

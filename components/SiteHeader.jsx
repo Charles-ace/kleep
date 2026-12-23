@@ -16,6 +16,8 @@ export default function SiteHeader({ app = false }) {
             </>
           ) : (
             <>
+              <a href="#live">Live floors</a>
+              <a href="#try">60-second proof</a>
               <a href="#how">How it works</a>
               <a href="#rules">Rules</a>
               <a href="#real">Real vs stand-in</a>
@@ -28,7 +30,7 @@ export default function SiteHeader({ app = false }) {
           </a>
         ) : (
           <Link className="btn btn-sm btn-primary header-cta" href="/app">
-            Open demo <span aria-hidden="true">→</span>
+            Open live demo <span aria-hidden="true">→</span>
           </Link>
         )}
       </div>

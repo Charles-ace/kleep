@@ -20,7 +20,9 @@ function MarketCard({ market }) {
         <div>
           <h3 className="market-code">{market.code}</h3>
           <p className="market-kind">
-            {market.isDemo ? "demo market · 24 hours" : "real market · 7 days"}
+            {market.isDemo
+              ? "demo market · wait next tick · 24h term"
+              : "real market · wait 24h · 7d term"}
           </p>
         </div>
         <LabelBadge label={market.label} />
@@ -131,6 +133,9 @@ export default function LiveMarkets() {
       <p className="live-footnote">
         Prices are REAL Reflector ticks on Stellar testnet. Floors are fixed in
         each market at creation. A demo floor sits far above spot by design.
+        Real markets wait 24 hours after buying and reject a buy with{" "}
+        <code>PriceShaky</code> if any of the last ten ticks is below $0.995
+        or fewer than eight exist; the XLM demo is exempt.
       </p>
     </div>
   );
