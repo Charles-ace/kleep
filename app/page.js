@@ -7,7 +7,7 @@ import { REPO_URL } from "@/lib/config.js";
 
 const EXPLORER = "https://stellar.expert/explorer/testnet";
 const PAYOUT_TX =
-  "e0318eaaf176f48b07ccdafb8adec1fd3edb40f82e65e1f3f1816baa9590aad9";
+  "ff00c97fca85ab6175ef7c08e10f4b6d5973c068bc1281dfa7670c691d0f6492";
 
 export const metadata = {
   title: "Kleep — Sleep through the depeg",
@@ -125,7 +125,7 @@ export default function LandingPage() {
                     </div>
                     <div>
                       <dt>Highest found tick</dt>
-                      <dd>$0.1145 · below floor</dd>
+                      <dd>$0.11328 · below floor</dd>
                     </div>
                     <div>
                       <dt>Readings</dt>
@@ -149,7 +149,7 @@ export default function LandingPage() {
                       target="_blank"
                       rel="noreferrer"
                     >
-                      TX e0318eaa…aad9 · view ↗
+                      TX ff00c97f…0f6492 · view ↗
                     </a>
                     <span className="ticket-no">POLICY #1</span>
                   </footer>
