@@ -1,0 +1,36 @@
+name: Kleep keeper
+
+on:
+  schedule:
+    # GitHub's fastest scheduled interval. Every run is one-shot and idempotent.
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kleep-keeper
+  cancel-in-progress: false
+
+jobs:
+  keeper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run one keeper pass
+        run: npm run keeper:once
+        env:
+          KEEPER_SECRET: ${{ secrets.KEEPER_SECRET }}
