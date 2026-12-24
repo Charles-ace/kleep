@@ -22,7 +22,7 @@ Built for **Stellar Hacks: Full Orbit** (DoraHacks). Stellar **testnet only** �
 
 </div>
 
-> **Demo video note:** the linked 87-second recording is the earlier **v1** run (1-hour real wait, before `PriceShaky`). A v2 re-record is **NOT DONE** yet; it is scheduled after the first healthy USDC claim window ripens on 2026-12-24. See [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
+> **Demo video note:** the linked 87-second recording is the earlier **v1** run (1-hour real wait, before `PriceShaky`). A **v3** re-record is **NOT DONE** yet; the first v3 per-visitor payout is confirmed (policy #14, tx `762ca176…64f992`), and the recording is planned after the healthy USDC rejection and live v3 repoint. See [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 
 **Contents** · [The problem](#the-problem) · [How it works](#how-it-works) · [The three markets](#the-three-markets) · [Truth labels](#truth-labels) · [Try it in two minutes](#try-it-in-two-minutes) · [On-chain records](#on-chain-records) · [The keeper](#the-keeper) · [Architecture](#architecture) · [Run it locally](#run-it-locally) · [Repo layout](#repo-layout) · [Limits](#status-and-unfinished-scope) · [Submission draft](docs/SUBMISSION.md)
 
@@ -38,8 +38,8 @@ The user is someone holding USDT or USDC on Stellar. The underwriter is someone 
 
 1. **The underwriter deposits** test dollars into a market pool. Free money can be withdrawn; reserved cover can never be withdrawn by the admin.
 2. **The buyer pays the fee.** `buy` reads Reflector's newest price, checks the buy rules, moves the full cover from free to reserved, and records `bought_at`, `eligible_from`, `ends_at` and `claim_deadline` on the policy.
-3. **The policy waits.** Real USDT/USDC policies wait 24 hours before any window can be claimed. The XLM demo policy waits one tick.
-4. **Anyone can call `claim`**, but the payout always goes to the **policy owner**. The contract re-reads ten aligned Reflector ticks (45 minutes) and pays the full cover once if every found reading is strictly below the floor and at least 8 readings exist.
+3. **The policy waits.** Real USDT/USDC policies wait 24 hours before any window can be claimed and run for 8 days total (24-hour wait + 7 protected days). The XLM demo policy waits one tick.
+4. **Anyone can call `claim`**, but the payout always goes to the **policy owner**. The contract re-reads ten aligned Reflector ticks (45 minutes) and pays the full cover once if every found reading is strictly below the floor and at least 8 readings exist. On the v3 demo market, the policy owner is a per-policy throwaway testnet key — the key the app hands a visitor so they can send the claim themselves and watch that account's balance rise.
 5. **If nobody claims in time, the payout is lost.** After the 6-hour claim deadline, anyone can call `release` and the reserved cover returns to the free pool.
 
 There is no upgrade, no pause, no admin setter for the oracle, and no admin path that moves reserved money. The constructor stores admin, token and oracle once. The underwriter can only `deposit` and `withdraw` free money.
@@ -50,8 +50,8 @@ Markets are created once at deployment and never change. DAI is excluded (only 3
 
 | Market | Asset | Floor | Waiting time after buying | Cover length | Label |
 |---|---|---|---|---|---|
-| 1 | USDT (Stellar classic asset) | `$0.98` | **24 hours** | 7 days | **REAL** |
-| 2 | USDC (Stellar classic asset) | `$0.98` | **24 hours** | 7 days | **REAL** |
+| 1 | USDT (Stellar classic asset) | `$0.98` | **24 hours** | 8 days (24h wait + 7 protected days) | **REAL** |
+| 2 | USDC (Stellar classic asset) | `$0.98` | **24 hours** | 8 days (24h wait + 7 protected days) | **REAL** |
 | 3 | XLM (native, priced by Reflector) | `$0.50` (far above spot) | next tick | 24 hours | **DEMO** |
 
 ### Buy rule
@@ -82,9 +82,9 @@ Missing ticks are not breaches — they simply do not count toward the eight. On
 
 ### Time and oracle history: read this before buying
 
-**Claims depend on roughly 21 hours of oracle price history, and a payout not claimed in time is lost.** A claim is never decided from one live price: the contract re-reads ten Reflector ticks across a 45-minute window (with at least 8 present), and that window has to sit after the waiting time and finish inside the term. The XLM demo policy lives 24 hours, so its later claim windows rest on the better part of a day of on-chain price history (~21 hours of usable history after the first eligible ticks). The real USDT/USDC markets apply the same ten-tick rule over a 7-day term after a 24-hour waiting period. If the oracle history is missing ticks, your window can fail; and if nobody claims before the 6-hour deadline, the cover returns to the pool and the payout is gone.
+**Claims depend on roughly 21 hours of oracle price history, and a payout not claimed in time is lost.** A claim is never decided from one live price: the contract re-reads ten Reflector ticks across a 45-minute window (with at least 8 present), and that window has to sit after the waiting time and finish inside the term. The XLM demo policy lives 24 hours, so its later claim windows rest on the better part of a day of on-chain price history (~21 hours of usable history after the first eligible ticks). The real USDT/USDC markets apply the same ten-tick rule over an 8-day term (24-hour wait + 7 protected days). If the oracle history is missing ticks, your window can fail; and if nobody claims before the 6-hour deadline, the cover returns to the pool and the payout is gone.
 
-**A crash that is predicted more than a day ahead can still be bought into.** The 24-hour wait on USDT/USDC applies before a policy becomes eligible to claim — it does not stop a purchase today. If the market is still healthy at purchase time (spot at or above the floor, and all of the last ten readings at or above `$0.995` with at least eight present), cover can be bought now, becomes claimable after the 24-hour wait, and can pay on a depeg that arrives later in the 7-day term.
+**A crash that is predicted more than a day ahead can still be bought into.** The 24-hour wait on USDT/USDC applies before a policy becomes eligible to claim — it does not stop a purchase today. If the market is still healthy at purchase time (spot at or above the floor, and all of the last ten readings at or above `$0.995` with at least eight present), cover can be bought now, becomes claimable after the 24-hour wait, and can pay on a depeg that arrives later in the 8-day term.
 
 ### Named contract errors
 
@@ -135,11 +135,17 @@ Open **[kleep-six.vercel.app](https://kleep-six.vercel.app)**. No sign-up, no ex
 
 | What to do | What you should see |
 |---|---|
-| Press **Try the payout** (or open [`/app#payout`](https://kleep-six.vercel.app/app#payout)) | A ripe XLM **DEMO** policy. Every found reading is below `$0.50`; the free `claim` simulation returns `10000000000` base units (1,000 KUSD) and the ten reading dots with timestamps. |
+| Press **Try the payout** (or open [`/app#payout`](https://kleep-six.vercel.app/app#payout)) | A ripe XLM **DEMO** policy whose owner is a throwaway testnet key. Every found reading is below `$0.50`; the claim simulation returns `10000000000` base units (1,000 KUSD). Press **Try the payout** and the app hands your browser that policy's throwaway owner key, signs and sends the claim, and shows the account's KUSD balance rise (990 → 1,990 KUSD) with the transaction hash. One claim per browser visitor. |
 | Press **Try to cheat** (or open [`/app#cheat`](https://kleep-six.vercel.app/app#cheat)) | A healthy USDC **REAL** policy whose ten ticks all sit at or above `$0.98`. The live contract rejects the claim with `Error(Contract, #6)` = `PriceHeld`; nothing moves. |
 | Open the demo wallet section | One click generates a throwaway Stellar keypair in the browser, funds it with Friendbot, and faucets 1,000 KUSD. Then buy 1,000 KUSD of XLM demo cover (10 KUSD fee, **PLACEHOLDER** rate). The policy is owned by your demo wallet. |
 
-The "Try the payout" card targets a ripe **keeper-owned** demo policy; a newly bought demo-wallet policy needs about 45 minutes of real prices before its first finished window, and the keeper never auto-claims it. An optional on-chain claim button is shown with the plain note that claim is permissionless but pays the policy owner (the keeper on keeper-owned policies). The XLM demo and workspace are shown here:
+### How the per-visitor payout works
+
+- The keeper seeds the XLM demo market with policies owned by per-policy throwaway testnet keys. The key for policy `n` is `HMAC-SHA256(DEMO_KEY_MASTER, "kleep-demo-owner-v1:" + n)` used as an Ed25519 seed; the master never leaves the server's environment. These are never the admin, underwriter, keeper or KUSD issuer keys.
+- A browser keeps one random visitor id in `localStorage`. **Try the payout** asks `/api/payout` for a ripe policy; the server re-simulates `claim` to confirm the policy still pays, then returns that one policy's throwaway key. The browser verifies the key matches the on-chain policy owner, signs the claim, submits it through `/api/submit`, and shows the balance before and after plus the transaction hash. The claim is permissionless and pays the policy owner — the throwaway key the visitor was just handed.
+- If two visitors race for the same policy, the loser sees `AlreadyPaid` (#7), skips that policy and is offered the next ripe one. If none are left, the UI says so and shows the read-only claim simulation instead. The keeper keeps at least five ripe demo policies and never claims demo policies.
+- The claim record is stored in that browser's `localStorage`, so one browser visitor claims once; clearing site data would let the same browser claim another policy. There is no account or server-side identity.
+- **Run payout check** remains a read-only contract simulation on the displayed ripe card, and **Try to cheat** is a read-only simulation on the healthy USDC policy. The XLM demo and workspace are shown here:
 
 ![Kleep workspace /app — live markets, payout and cheat cards, demo wallet](docs/media/app-workspace.png)
 
@@ -150,7 +156,7 @@ The "Try the payout" card targets a ripe **keeper-owned** demo policy; a newly b
 3. Calls the public `faucet` on the KUSD stand-in token to mint 1,000 KUSD (**STAND-IN** test dollars).
 4. Lets you buy 1,000 KUSD of XLM demo cover (10 KUSD fee). The secret never leaves the browser: the server prepares unsigned XDR, the browser signs, `/api/submit` sends.
 
-Sending a claim transaction is optional and costs only a testnet network fee. On keeper-owned policies the payout goes to the keeper account, not the clicker; the UI states this next to the button.
+A demo-wallet-owned policy needs about 45 minutes of live prices before its first finished window; the keeper never claims it, and it is not one of the keeper's throwaway-key policies. To claim a policy your own demo wallet bought, use the CLI (`stellar contract invoke ... claim`) or its key directly; the keeper's demo policies are the ones handed out by **Try the payout**.
 
 ## On-chain records
 
@@ -158,48 +164,50 @@ Everything is on **Stellar testnet**.
 
 | Thing | Contract / account | Explorer |
 |---|---|---|
-| Kleep contract (v2, active; 24h real wait + `PriceShaky`) | `CBRNC6QDSJDQ7BK2GVQRXEPHPBUZ2GRWQLCDMH7HLARHPYHG7QUDY4TU` | [stellar.expert](https://stellar.expert/explorer/testnet/contract/CBRNC6QDSJDQ7BK2GVQRXEPHPBUZ2GRWQLCDMH7HLARHPYHG7QUDY4TU) |
+| Kleep contract (v3, active; same WASM as v2; 8-day real term) | `CANV4QUPT7NPYXIK6I22ERKLJNP4AVMTUWWI2MZSE6ZIFRPMHC6SYVL6` | [stellar.expert](https://stellar.expert/explorer/testnet/contract/CANV4QUPT7NPYXIK6I22ERKLJNP4AVMTUWWI2MZSE6ZIFRPMHC6SYVL6) |
+| Kleep contract (v2, historical; 24h real wait + `PriceShaky`, 7-day real term) | `CBRNC6QDSJDQ7BK2GVQRXEPHPBUZ2GRWQLCDMH7HLARHPYHG7QUDY4TU` | [stellar.expert](https://stellar.expert/explorer/testnet/contract/CBRNC6QDSJDQ7BK2GVQRXEPHPBUZ2GRWQLCDMH7HLARHPYHG7QUDY4TU) |
 | Kleep contract (v1, historical; 1h wait, no `PriceShaky`) | `CCX6XYME3Y6IASUJIQ5FHNB6EBL2C2TVKC62256BVFQIPPALCE2YEAMH` | [stellar.expert](https://stellar.expert/explorer/testnet/contract/CCX6XYME3Y6IASUJIQ5FHNB6EBL2C2TVKC62256BVFQIPPALCE2YEAMH) |
 | KUSD stand-in token | `CD6RP7OENUNTUGVIWAYU2IK6WAJG4I4DWKEEQ42WZOHJEI35UMJKXUM5` | [stellar.expert](https://stellar.expert/explorer/testnet/contract/CD6RP7OENUNTUGVIWAYU2IK6WAJG4I4DWKEEQ42WZOHJEI35UMJKXUM5) |
 | Reflector oracle (external) | `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` | [stellar.expert](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) |
 | Keeper account | `GBOJ622QUVXJUPOUZLUYXUZUBFS66EZAJ6EF7ZW7QJVOTQ5L5EZ2CT6L` | [stellar.expert](https://stellar.expert/explorer/testnet/account/GBOJ622QUVXJUPOUZLUYXUZUBFS66EZAJ6EF7ZW7QJVOTQ5L5EZ2CT6L) |
 | Underwriter / admin account | `GB75HNXC57UBX24RKXPPLSL6N5MKATPIHEOFA562E47AVQRQG5HEHP7A` | [stellar.expert](https://stellar.expert/explorer/testnet/account/GB75HNXC57UBX24RKXPPLSL6N5MKATPIHEOFA562E47AVQRQG5HEHP7A) |
 
-Recorded evidence in [`docs/EVIDENCE.md`](docs/EVIDENCE.md): v2 WASM SHA-256 `845356f6b37b7e6057efc4b164283ff1eedbc31e03ee579465164035c201383a`, deploy tx `c825f976…c87816`, first real payout of policy #1 in tx `ff00c97fca85ab6175ef7c08e10f4b6d5973c068bc1281dfa7670c691d0f6492`, live `TooEarly` (code #2) on policy #17, and the 21/21 test output.
+Recorded evidence in [`docs/EVIDENCE.md`](docs/EVIDENCE.md): v3 deploy tx `b563fcc006b3de850ed9ca9696931e8021f6bd13b7cf2bbe583c94655320505f` reusing the verified v2 WASM SHA-256 `845356f6b37b7e6057efc4b164283ff1eedbc31e03ee579465164035c201383a`; v3 markets 1–3 with waiting times `86400` / `86400` / `0` and cover lengths `691200` / `691200` / `86400`; two healthy USDC policies (#1 `2a152abd…1cdf0e`, #2 `3da26732…4896f3`) bought before demo seeding; 16 XLM demo policies (#3–#18) owned by derived throwaway keys (first buy `72c04697…ca21ba`, last `cb08df9c…a21453`); v3 first per-visitor payout `762ca176f072f076a3545baa4a5bed5285b0caec9a5dabe2f8788e36c364f992` (policy #14, throwaway owner `GBPSIFGF…QIQWL`, balance 990 → 1,990 KUSD, 10/10 ticks below `$0.50`, highest `$0.11695`, ledger `6416627`); v3 `PriceHeld` rejection `[V3_REJECTION]`; plus the historical v2 payout `ff00c97fca85ab6175ef7c08e10f4b6d5973c068bc1281dfa7670c691d0f6492` (v2 contract, labelled v2) and the 21/21 test output.
 
 The Kleep constructor stores admin, token and oracle once. There are **no setters, no upgrade path, and no admin function that changes the oracle or moves reserved money**. `withdraw` rejects anything that would dip into reserved cover.
 
 ## The keeper
 
-[`.github/workflows/keeper.yml`](.github/workflows/keeper.yml) runs **every 10 minutes** (GitHub's fastest cron) and can also be started manually via `workflow_dispatch`. It needs the `KEEPER_SECRET` repository secret.
+[`.github/workflows/keeper.yml`](.github/workflows/keeper.yml) runs **every 10 minutes** (GitHub's fastest cron) and can also be started manually via `workflow_dispatch`. It needs two repository secrets: `KEEPER_SECRET` (the keeper signing key) and `DEMO_KEY_MASTER` (64 random hex chars, the HMAC seed for throwaway demo owner keys).
 
 Every run, [`scripts/keeper.mjs`](scripts/keeper.mjs):
 
 1. Reads all markets and policies from the Kleep contract.
 2. Scans every Open policy. For **real USDT/USDC policies only**, claims the latest finished 10-tick window when the simulated claim would pay. **It never auto-claims demo policies.**
 3. Releases any Open policy whose 6-hour claim deadline has passed, returning reserved cover to its pool.
-4. Keeps the XLM demo market stocked: tops up to `TARGET_ACTIVE_DEMO = 16` active demo policies (a buffer above `MIN_RIPE_DEMO = 5`, because each payout consumes a ripe policy and a replacement takes ~45 minutes to ripen). Each demo policy runs 24 hours. If the keeper's KUSD runs low for fees it calls the public faucet.
+4. Keeps the XLM demo market stocked: tops up to `TARGET_ACTIVE_DEMO = 16` active demo policies (a buffer above `MIN_RIPE_DEMO = 5`, because each payout consumes a ripe policy and a replacement takes ~45 minutes to ripen). Each demo policy runs 24 hours. For each new demo policy it derives that policy's throwaway owner key from `DEMO_KEY_MASTER`, funds the child account with 2 XLM from the keeper via Horizon `createAccount`, calls the public KUSD faucet for it (1,000 KUSD), and buys the 1,000 KUSD XLM demo cover signed by the child key (10 KUSD fee). The keeper never claims or sweeps the child account. If the keeper's own KUSD runs low for fees it calls the public faucet.
 5. Keeps the **"Try to cheat"** card alive: maintains `TARGET_FRESH_REAL = 2` Open USDC policies whose claim deadlines are more than **36 hours** away, buying 100 KUSD-cover USDC policies (fee 1 KUSD) when needed. Real-market policies need ~25 hours before a finished claim window exists, so the 36-hour buffer buys replacements in time for them to ripen before the old ones expire.
 
-The keeper was seeded with 16 XLM demo policies and 2 healthy USDC policies on v2 (ids 1–18). The raw seed log is [`evidence/keeper-seed-v2.jsonl`](evidence/keeper-seed-v2.jsonl). GitHub Actions scheduled runs have multi-hour delays because of GitHub cron throttling; the runs are one-shot and idempotent, and claims stay permissionless.
+On v3 the keeper seeded 2 healthy USDC policies (#1–#2) first so their 24-hour clock started immediately, then 16 XLM demo policies (#3–#18) owned by derived throwaway keys. The raw seed log is [`evidence/keeper-seed-v3.jsonl`](evidence/keeper-seed-v3.jsonl). GitHub Actions scheduled runs have multi-hour delays because of GitHub cron throttling; the runs are one-shot and idempotent, and claims stay permissionless.
 
 Run it locally:
 
 ```bash
-KEEPER_SECRET=<secret of the keeper keypair> npm run keeper:once   # one pass
-KEEPER_SECRET=<secret> npm run keeper                              # every 10 minutes
+KEEPER_SECRET=<secret of the keeper keypair> DEMO_KEY_MASTER=<64-hex master> npm run keeper:once   # one pass
+KEEPER_SECRET=<secret> DEMO_KEY_MASTER=<64-hex master> npm run keeper                              # every 10 minutes
 ```
 
-PowerShell: `$env:KEEPER_SECRET = "..."; npm run keeper:once`.
+PowerShell: `$env:KEEPER_SECRET = "..."; $env:DEMO_KEY_MASTER = "..."; npm run keeper:once`.
 
-`KEEPER_SECRET` is the only secret in the project. It is stored in GitHub Actions secrets and must never be committed.
+`KEEPER_SECRET` and `DEMO_KEY_MASTER` are the two secrets in the project. Both are GitHub Actions secrets; `DEMO_KEY_MASTER` is also a sensitive production environment variable on Vercel, used by `/api/payout`. Neither may ever be committed. The browser only receives one policy's derived throwaway key at a time from `/api/payout`.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    UI["Next.js landing / and workspace /app"] --> API["Next.js API routes<br/>prices · state · simulate-claim · prepare · submit · wallet/fund"]
+    UI["Next.js landing / and workspace /app"] --> API["Next.js API routes<br/>prices · state · payout · balance · simulate-claim · prepare · submit · wallet/fund"]
     API --> CHAIN["apps/web/lib/chain.js<br/>read-only RPC + simulations"]
+    API --> OWNER["apps/web/lib/demo-owner.js<br/>HMAC-derived throwaway demo keys"]
     CHAIN --> RPC["Stellar testnet Soroban RPC"]
     RPC --> KLEEP["Kleep contract<br/>immutable markets, policies, pools"]
     RPC --> ORACLE["Reflector oracle<br/>REAL 5-minute ticks"]
@@ -207,17 +215,19 @@ flowchart LR
     WALLET["Browser session wallet<br/>Friendbot + KUSD faucet"] --> API
     CRON["GitHub Actions keeper<br/>every 10 min"] --> KLEEP
     CRON --> KUSD
+    CRON --> OWNER
 ```
 
 | Component | Responsibility |
 |---|---|
 | [`apps/web`](apps/web) | Next.js 16 and React 19. Landing `/`, workspace `/app`, API routes under `apps/web/app/api`, styling in `apps/web/app/*.css`. The hosted app runs on Vercel. |
-| [`apps/web/lib/chain.js`](apps/web/lib/chain.js) | All RPC reads, live market assembly, state for the payout and cheat cards, claim simulation, prepared transactions and Friendbot helpers. |
+| [`apps/web/lib/chain.js`](apps/web/lib/chain.js) | All RPC reads, live market assembly, visitor-aware state for the payout and cheat cards, payout key assignment with live claim simulation, prepared transactions and Friendbot helpers. |
+| [`apps/web/lib/demo-owner.js`](apps/web/lib/demo-owner.js) | Derives per-policy throwaway demo owner keypairs from `DEMO_KEY_MASTER` with HMAC-SHA256 and checks that a policy's owner matches its derived key. |
 | [`packages/contracts/kleep`](packages/contracts/kleep) | Soroban contract source and 21 tests (13 break tests plus payout, release, auth, views and demo rules). |
 | [`packages/contracts/kleep-usd`](packages/contracts/kleep-usd) | KUSD stand-in token source and test. |
 | [`scripts/keeper.mjs`](scripts/keeper.mjs) | Hosted keeper run as a one-shot job by GitHub Actions. |
 | [`scripts/check-backend.mjs`](scripts/check-backend.mjs) | Live read-only backend smoke test (prices, state, payout simulation, cheat simulation). |
-| [`tests/`](tests) | Playwright browser checks for the landing, workspace, payout card and demo wallet. |
+| [`tests/`](tests) | Playwright browser checks for the landing, workspace, payout simulation, per-visitor claim, none-left fallback and demo wallet. |
 
 The only stub oracle lives inside `#[cfg(test)]` in `packages/contracts/kleep/src/lib.rs`; it is not compiled into the deployed WASM. There are no replay scripts and no fake oracle responses in the deployed contracts or the app.
 
@@ -232,7 +242,9 @@ npm start
 
 `npm start` builds the Next.js app and serves it at **http://localhost:3000**. That is the one start command. For development with hot reload use `npm run dev`; to build only use `npm run build`.
 
-No environment variables are needed to open the landing page or `/app`. The app reads the live Stellar testnet RPC and simulates claims server-side; a demo wallet is generated in your browser tab and only the public address ever reaches the server.
+No environment variables are needed to open the landing page or `/app`, or to run the read-only simulations. The app reads the live Stellar testnet RPC and simulates claims server-side; a demo wallet is generated in your browser tab and only the public address ever reaches the server.
+
+To exercise the **Try the payout** handover locally, start the server with the same `DEMO_KEY_MASTER` the demo policies were seeded with: `$env:DEMO_KEY_MASTER = "<64 hex chars>"; npm run dev`. Without it, `/api/payout` refuses to hand out a key and the card falls back to the read-only simulation. Never commit the master.
 
 ### Verify it without keys
 
@@ -240,7 +252,9 @@ No environment variables are needed to open the landing page or `/app`. The app 
 npm run verify:backend                          # live prices, state, payout + cheat simulations
 npm run verify:landing -- http://localhost:3000 # landing desktop + mobile layout, CTA anchors
 npm run verify:app     -- http://localhost:3000 # workspace desktop + mobile
-npm run verify:payout  -- http://localhost:3000 # clicks Try the payout
+npm run verify:payout  -- http://localhost:3000 # clicks Run payout check (read-only simulation)
+npm run verify:visitor -- http://localhost:3000 # real per-visitor claim: hands key, sends claim, shows balance rise (consumes one ripe demo policy)
+npm run verify:payout-fallback -- http://localhost:3000 # checks the none-left message + simulation fallback
 npm run verify:wallet  -- http://localhost:3000 # creates throwaway demo wallet, faucets KUSD, buys demo cover
 ```
 
@@ -264,7 +278,7 @@ apps/
   web/                    Next.js 16 app: landing /, workspace /app, API routes, styles
     app/                  App Router pages, API routes, CSS
     components/           floor lane, reading dots, live markets, Kleep workspace
-    lib/                  config (public addresses), format helpers, chain client
+    lib/                  config (public addresses), format helpers, chain client, demo owner keys
 packages/
   contracts/
     kleep/                Soroban contract source + 21 tests
@@ -280,7 +294,11 @@ docs/
   SUBMISSION.md           DoraHacks submission draft (not submitted yet)
   media/                  cover, workspace screenshot, mark
 evidence/
-  keeper-seed-v2.jsonl    raw v2 keeper seeding log
+  keeper-seed-v2.jsonl         raw v2 keeper seeding log
+  keeper-seed-v3.jsonl         raw v3 keeper seeding log (2 USDC first, then 16 derived-key demo policies)
+  keeper-clean-run-v3.jsonl    clean v3 keeper pass after seeding (no demo claim)
+  v3-visitor-payout-local.log  raw browser run: real per-visitor claim of policy #14 (first v3 payout)
+  v3-payout-fallback-local.log raw browser run: none-left message + read-only simulation fallback
 .github/workflows/        keeper workflow (every 10 minutes)
 AGENTS.md                 notes for agents working on this repo
 LICENSE                   MIT
@@ -288,18 +306,18 @@ LICENSE                   MIT
 
 ## Status and unfinished scope
 
-Done and verified on Stellar testnet: v2 contract + KUSD token deployed, three markets seeded, keeper logic running locally and via GitHub Actions, real demo payout, real `TooEarly` rejection on the 24-hour wait, `PriceHeld` rejection on the healthy USDC policy, tests **21/21**, live web app, documentation.
+In progress on Stellar testnet: v3 contract deployed from the same verified WASM with USDT/USDC `waiting_time = 86400` and `cover_length = 691200` (8 days = 24h wait + 7 protected days); three markets seeded; 2 healthy USDC policies seeded first and 16 XLM demo policies owned by derived throwaway keys; local v3 keeper passes clean; **first real v3 per-visitor payout confirmed** (policy #14, tx `762ca176…64f992`, throwaway owner balance 990 → 1,990 KUSD, ledger `6416627`); 15 ripe/keyable demo policies remain; landing, workspace, payout simulation, per-visitor claim and none-left fallback checks passed on the local rebuild. Pending confirmation before live repoint: first v3 healthy USDC `PriceHeld` rejection (window finishes ~09:55 UTC Dec 25); the v2 app/keeper stay live until then. Historical v2 and v1 evidence is kept, labelled by version.
 
 Not done / known limits:
 
-- **Demo video re-record is NOT DONE.** The linked 87-second video shows the earlier v1 contract. A v2 recording is pending once the healthy USDC window ripens.
+- **Demo video re-record is NOT DONE.** The linked 87-second video shows the earlier v1 contract (simulation-only payout + keeper-owned claim). A v3 recording showing the per-visitor throwaway-key payout and healthy USDC rejection is planned after both v3 windows are live.
 - **No Freighter / wallet-extension integration.** The app uses its own one-click browser-generated testnet wallet. This is optional scope in the original brief and is not implemented; nothing else depends on it.
 - **No physical-phone test.** Layout was checked at desktop 1440×900 and mobile 390×844 viewport sizes in Chromium, not on a real phone. **NOT DONE** on a physical device.
 - **Testnet only.** KUSD is a stand-in test dollar, the keeper account is a stand-in underwriter, and the 1% fee is a placeholder. Do not send real funds.
 - **No audit.** This is hackathon code.
-- **Keeper cadence is GitHub Actions cron (~10 minutes, sometimes delayed for hours).** If Actions pause or the secret is missing, demo replenishment and real claims stop until the next successful run; claims remain permissionless, so anyone can call `claim`/`release` directly.
+- **Keeper cadence is GitHub Actions cron (~10 minutes, sometimes delayed for hours).** If Actions pause or either secret is missing, demo replenishment and real claims stop until the next successful run; claims remain permissionless, so anyone can call `claim`/`release` directly.
 - **The UI only sells XLM demo cover.** There is no buy button for real USDT/USDC markets; the app only simulates claims on existing real-market policies. The contract itself allows anyone to `buy` on any market subject to that market's rules.
-- **Your own demo policy cannot be claimed from the UI.** The "Try the payout" card targets a ripe keeper-owned demo policy. A demo-wallet-owned policy must be claimed with the CLI (`stellar contract invoke ... claim`), or wait until it is selected as the oldest ripe card. The keeper will not claim it for you.
+- **Per-visitor payout is one claim per browser, not an account.** The claimed record lives in `localStorage`; clearing site data lets the same browser claim another ripe policy. Only derived throwaway-key demo policies are handed out by **Try the payout** — never keeper, admin, underwriter or issuer keys, and never a keeper-owned real policy. A policy your own demo wallet bought must be claimed with the CLI; the keeper never claims it.
 - **DoraHacks submission is NOT DONE.** Waiting on user login and pre-submission sign-off; draft fields are in [`docs/SUBMISSION.md`](docs/SUBMISSION.md).
 
 See [`docs/EVIDENCE.md`](docs/EVIDENCE.md) for what was actually run, when, and with which transaction hashes.

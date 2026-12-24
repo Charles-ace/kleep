@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   Account,
   Address,
@@ -28,6 +29,10 @@ import {
   TICK,
   WINDOW_SPAN,
 } from "./config.js";
+import {
+  deriveDemoOwnerAddress,
+  deriveDemoOwnerKeypair,
+} from "./demo-owner.js";
 
 const ERROR_NAMES = {
   1: "NotAligned",
@@ -321,26 +326,13 @@ function withCardError(card, error) {
   return { ...card, previewError: error };
 }
 
-// One full read of the live testnet state for the demo app.
-export async function getAppState({ address = null } = {}) {
-  const latest = await rpcServer.getLatestLedger();
-  const now = Number(latest.closeTime);
-  const session = await openReadSession();
-
-  const live = await getLiveMarkets(session, latest, { withPolicyCount: true });
-  const markets = live.markets;
-  const byId = new Map(markets.map((m) => [m.id, m]));
-  const policies = await readPolicies(session, live.policyCount);
-
-  // --- Demo market: count active + ripe policies and surface one ripe card.
-  const demoMarket = byId.get(MARKETS.XLM_DEMO);
+async function getRipeDemoCards(session, policies, demoMarket, now) {
   const activeDemo = policies.filter(
     (p) =>
       p.marketId === MARKETS.XLM_DEMO &&
       p.status === "Open" &&
       now <= p.claimDeadline,
   );
-
   const demoChecks = await mapLimit(activeDemo, 8, async (policy) => {
     const windowStart = latestFinishedWindow(policy, now);
     if (windowStart === null) return { policy, ripe: false, card: null };
@@ -352,11 +344,83 @@ export async function getAppState({ address = null } = {}) {
       return { policy, ripe: false, card: null, error: String(err) };
     }
   });
-
-  const ripeDemoCards = demoChecks
+  const ripeCards = demoChecks
     .filter((c) => c.ripe)
     .map((c) => c.card)
     .sort((a, b) => a.policyId - b.policyId);
+  return { activeDemo, ripeCards };
+}
+
+function parseSkipList(skip) {
+  if (!skip) return [];
+  const raw = Array.isArray(skip) ? skip : String(skip).split(",");
+  return raw
+    .map((value) => Number(value))
+    .filter((value) => Number.isInteger(value) && value > 0);
+}
+
+// Only policies whose owner is their own derived throwaway key can be handed
+// to a visitor as a real claim. A visitor's placement rotates over the ripe
+// keyable set so different visitors see different policies; once a policy is
+// claimed on-chain it leaves the Open set and the next one is offered.
+function pickDemoPayout(ripeCards, { visitor = null, skip = [] } = {}) {
+  const skipSet = new Set(parseSkipList(skip));
+  const keyable = ripeCards.filter(
+    (card) => card.owner === deriveDemoOwnerAddress(card.policyId),
+  );
+  const available = keyable.filter((card) => !skipSet.has(card.policyId));
+  if (available.length > 0) {
+    let index = 0;
+    if (visitor) {
+      const digest = createHash("sha256").update(String(visitor)).digest();
+      index = digest.readUInt32BE(0) % available.length;
+    }
+    return {
+      payoutCard: { ...available[index], keyAvailable: true },
+      ripeCount: ripeCards.length,
+      keyableRipeCount: keyable.length,
+      availableKeyableCount: available.length,
+    };
+  }
+  // Fallback: no throwaway-key policy is available right now, but a ripe
+  // demo policy may still exist for the read-only simulation.
+  const ripeAvailable = ripeCards.filter((card) => !skipSet.has(card.policyId));
+  return {
+    payoutCard:
+      ripeAvailable.length > 0
+        ? { ...ripeAvailable[0], keyAvailable: false }
+        : null,
+    ripeCount: ripeCards.length,
+    keyableRipeCount: keyable.length,
+    availableKeyableCount: 0,
+  };
+}
+
+// One full read of the live testnet state for the demo app.
+export async function getAppState({
+  address = null,
+  visitor = null,
+  skip = [],
+} = {}) {
+  const latest = await rpcServer.getLatestLedger();
+  const now = Number(latest.closeTime);
+  const session = await openReadSession();
+
+  const live = await getLiveMarkets(session, latest, { withPolicyCount: true });
+  const markets = live.markets;
+  const byId = new Map(markets.map((m) => [m.id, m]));
+  const policies = await readPolicies(session, live.policyCount);
+
+  // --- Demo market: count active + ripe policies and surface one ripe card.
+  const demoMarket = byId.get(MARKETS.XLM_DEMO);
+  const { activeDemo, ripeCards: ripeDemoCards } = await getRipeDemoCards(
+    session,
+    policies,
+    demoMarket,
+    now,
+  );
+  const demoPick = pickDemoPayout(ripeDemoCards, { visitor, skip });
+  const payoutCard = demoPick.payoutCard;
 
   // --- Healthy real policy for the "Try to cheat" card. Prefer USDC and
   // require all ten ticks found and at/above the floor.
@@ -444,15 +508,108 @@ export async function getAppState({ address = null } = {}) {
     demo: {
       marketId: MARKETS.XLM_DEMO,
       activeCount: activeDemo.length,
-      ripeCount: ripeDemoCards.length,
+      ripeCount: demoPick.ripeCount,
+      keyableRipeCount: demoPick.keyableRipeCount,
+      availableKeyableCount: demoPick.availableKeyableCount,
       targetActive: TARGET_ACTIVE_DEMO,
       minRipe: MIN_RIPE_DEMO,
-      payout: ripeDemoCards[0] ?? null,
+      payout: payoutCard,
     },
     cheat,
     account,
     yourPolicies,
   };
+}
+
+// Give one visitor the throwaway owner key for one ripe XLM demo policy, and
+// confirm right now that the live contract accepts the claim. Never returns
+// the keeper, admin, underwriter or issuer key: the key is derived from
+// DEMO_KEY_MASTER for this one policy id and its owner is checked on-chain.
+export async function assignPayoutKey({ visitor = null, skip = [] } = {}) {
+  const latest = await rpcServer.getLatestLedger();
+  const now = Number(latest.closeTime);
+  const session = await openReadSession();
+  const live = await getLiveMarkets(session, latest, { withPolicyCount: true });
+  const demoMarket = live.markets.find((m) => m.id === MARKETS.XLM_DEMO);
+  const policies = await readPolicies(session, live.policyCount);
+  const { ripeCards } = await getRipeDemoCards(session, policies, demoMarket, now);
+
+  const skipped = parseSkipList(skip);
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const pick = pickDemoPayout(ripeCards, { visitor, skip: skipped });
+    const card = pick.payoutCard;
+    if (!card || !card.keyAvailable) {
+      const noRipe = pick.ripeCount === 0;
+      return {
+        ok: false,
+        reason: noRipe ? "no-ripe" : "no-key",
+        message: noRipe
+          ? "No ripe XLM demo policy is available right now. The keeper restocks demo policies and each fresh policy needs about 45 minutes for its first finished window."
+          : "No unclaimed ripe demo policy is left right now. The keeper is restocking; the read-only simulation is shown until a fresh policy ripens.",
+        ripeCount: pick.ripeCount,
+        availableKeyableCount: pick.availableKeyableCount,
+        fallbackPolicyId: card?.policyId ?? null,
+      };
+    }
+
+    const keypair = deriveDemoOwnerKeypair(card.policyId);
+    if (!keypair || keypair.publicKey() !== card.owner) {
+      skipped.push(card.policyId);
+      continue;
+    }
+
+    // Make sure the live contract still accepts the claim before handing the
+    // key over. Another visitor may have claimed this policy just now; if so,
+    // skip it and offer the next ripe policy.
+    let claimValue = null;
+    try {
+      const value = await simulateRead(session, KLEEP_ID, "claim", [
+        u32(card.policyId),
+        u64(card.windowStart),
+      ]);
+      claimValue = typeof value === "bigint" ? value.toString() : String(value);
+    } catch (err) {
+      console.error("payout candidate skipped", card.policyId, String(err));
+      skipped.push(card.policyId);
+      continue;
+    }
+
+    const balanceBefore = await simulateRead(session, KUSD_ID, "balance", [
+      addressScVal(card.owner),
+    ]);
+    return {
+      ok: true,
+      policy: {
+        ...card,
+        keyAvailable: true,
+        secret: keypair.secret(),
+        balanceBefore: String(balanceBefore),
+      },
+      claimPreview: claimValue,
+      remainingKeyable: Math.max(0, pick.availableKeyableCount - 1),
+      ripeCount: pick.ripeCount,
+    };
+  }
+
+  return {
+    ok: false,
+    reason: "none-left",
+    message:
+      "No unclaimed ripe demo policy is left right now. The keeper is restocking; the read-only simulation is shown until a fresh policy ripens.",
+    ripeCount: ripeCards.length,
+    availableKeyableCount: 0,
+  };
+}
+
+export async function getKusdBalance(address) {
+  if (!isValidPublicKey(address)) {
+    return { ok: false, error: "Invalid Stellar address." };
+  }
+  const session = await openReadSession();
+  const value = await simulateRead(session, KUSD_ID, "balance", [
+    addressScVal(address),
+  ]);
+  return { ok: true, address, balance: String(value) };
 }
 
 // Build + simulate a allow-listed transaction, returning a prepared XDR for

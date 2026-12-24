@@ -17,6 +17,8 @@
     "verify:landing": "node tests/landing-check.mjs",
     "verify:app": "node tests/app-check.mjs",
     "verify:payout": "node tests/payout-check.mjs",
+    "verify:visitor": "node tests/visitor-payout-check.mjs",
+    "verify:payout-fallback": "node tests/payout-fallback-check.mjs",
     "verify:wallet": "node tests/wallet-check.mjs"
   },
   "dependencies": {

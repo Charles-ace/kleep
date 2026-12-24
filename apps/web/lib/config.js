@@ -10,7 +10,7 @@ export const REPO_URL = "https://github.com/Charles-ace/kleep";
 export const ORACLE_ID =
   "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63";
 export const KLEEP_ID =
-  "CBRNC6QDSJDQ7BK2GVQRXEPHPBUZ2GRWQLCDMH7HLARHPYHG7QUDY4TU";
+  "CANV4QUPT7NPYXIK6I22ERKLJNP4AVMTUWWI2MZSE6ZIFRPMHC6SYVL6";
 export const KUSD_ID =
   "CD6RP7OENUNTUGVIWAYU2IK6WAJG4I4DWKEEQ42WZOHJEI35UMJKXUM5";
 // Public address of the standalone testnet keeper account.
@@ -47,11 +47,12 @@ export const FAUCET_KUSD = 1_000n * KUSD_UNIT;
 
 // Keeper "Try to cheat" buffer: keep a couple of healthy USDC policies open
 // so the app always has a real-market policy to try (and fail) to claim.
-// Each policy has a 7-day term; cover is 100 KUSD, fee 1 KUSD at 100 bps.
-// Real markets now wait 24 hours after buying before the first claim window
+// Each policy has an 8-day term (24h wait + 7 protected days); cover is
+// 100 KUSD, fee 1 KUSD at 100 bps.
+// Real markets wait 24 hours after buying before the first claim window
 // can even start, and that window needs another 45 minutes to finish. A 36h
 // remaining-deadline threshold buys replacements in time to ripen before the
-// old buffer expires (25h to ripen < 36h threshold).
+// old buffer expires (~25h to ripen < 36h threshold).
 export const REAL_COVER = 100n * KUSD_UNIT;
 export const TARGET_FRESH_REAL = 2;
 export const REAL_FRESH_WINDOW = 36 * 60 * 60;

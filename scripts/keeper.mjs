@@ -3,8 +3,10 @@ import {
   Address,
   BASE_FEE,
   Contract,
+  Horizon,
   Keypair,
   Networks,
+  Operation,
   TransactionBuilder,
   nativeToScVal,
   rpc,
@@ -12,6 +14,7 @@ import {
 } from "@stellar/stellar-sdk";
 import {
   DEMO_COVER,
+  HORIZON_URL,
   KLEEP_ID,
   KUSD_ID,
   KUSD_UNIT,
@@ -25,15 +28,26 @@ import {
   TICK,
   WINDOW_SPAN,
 } from "../apps/web/lib/config.js";
+import {
+  demoOwnerKeysConfigured,
+  deriveDemoOwnerKeypair,
+  isDemoOwner,
+} from "../apps/web/lib/demo-owner.js";
 
 const REAL_MARKETS = new Set([MARKETS.USDT, MARKETS.USDC]);
 const DEMO_MARKET = MARKETS.XLM_DEMO;
 const UNIT = KUSD_UNIT;
 
 const server = new rpc.Server(RPC_URL);
+const horizon = new Horizon.Server(HORIZON_URL);
 const secret = process.env.KEEPER_SECRET;
 if (!secret) {
   throw new Error("KEEPER_SECRET is required");
+}
+if (!demoOwnerKeysConfigured()) {
+  throw new Error(
+    "DEMO_KEY_MASTER is required (64 hex chars) to derive throwaway demo owner keys",
+  );
 }
 const keeper = Keypair.fromSecret(secret);
 const keeperAddress = keeper.publicKey();
@@ -79,8 +93,9 @@ async function read(method, args = [], contractId = KLEEP_ID) {
   return scValToNative(sim.result.retval);
 }
 
-async function write(method, args = [], contractId = KLEEP_ID) {
-  const account = await server.getAccount(keeperAddress);
+async function write(method, args = [], contractId = KLEEP_ID, signer = keeper) {
+  const signerAddress = signer.publicKey();
+  const account = await server.getAccount(signerAddress);
   const contract = new Contract(contractId);
   const tx = new TransactionBuilder(account, {
     fee: BASE_FEE,
@@ -90,7 +105,7 @@ async function write(method, args = [], contractId = KLEEP_ID) {
     .setTimeout(60)
     .build();
   const prepared = await server.prepareTransaction(tx);
-  prepared.sign(keeper);
+  prepared.sign(signer);
   const sent = await server.sendTransaction(prepared);
   if (sent.status === "ERROR") {
     throw new Error(`send ${method} failed: ${JSON.stringify(sent)}`);
@@ -99,8 +114,10 @@ async function write(method, args = [], contractId = KLEEP_ID) {
   for (let attempt = 0; attempt < 40; attempt++) {
     const result = await server.getTransaction(hash);
     if (result.status === "SUCCESS") {
-      readAccount = null;
-      readSequence = null;
+      if (signerAddress === keeperAddress) {
+        readAccount = null;
+        readSequence = null;
+      }
       return { hash, status: "SUCCESS" };
     }
     if (result.status === "FAILED") {
@@ -109,6 +126,65 @@ async function write(method, args = [], contractId = KLEEP_ID) {
     await sleep(1500);
   }
   throw new Error(`timed out waiting for tx ${hash}`);
+}
+
+async function accountExists(address) {
+  try {
+    await server.getAccount(address);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function fundChildAccount(child) {
+  const address = child.publicKey();
+  if (await accountExists(address)) return false;
+  const source = await horizon.loadAccount(keeperAddress);
+  const tx = new TransactionBuilder(source, {
+    fee: BASE_FEE,
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(
+      Operation.createAccount({ destination: address, startingBalance: "2" }),
+    )
+    .setTimeout(60)
+    .build();
+  tx.sign(keeper);
+  await horizon.submitTransaction(tx);
+  for (let attempt = 0; attempt < 20; attempt++) {
+    if (await accountExists(address)) return true;
+    await sleep(1000);
+  }
+  throw new Error(`child account ${address} not visible after funding`);
+}
+
+async function buyDemoForChild(expectedId, market, fee) {
+  const child = deriveDemoOwnerKeypair(expectedId);
+  if (!child) throw new Error("DEMO_KEY_MASTER is missing or malformed");
+  const childAddress = child.publicKey();
+  if (childAddress === keeperAddress) {
+    throw new Error("refusing to reuse the keeper key as a demo owner key");
+  }
+  await fundChildAccount(child);
+  const childScVal = new Address(childAddress).toScVal();
+  let balance = BigInt(await read("balance", [childScVal], KUSD_ID));
+  if (balance < fee) {
+    await write("faucet", [childScVal], KUSD_ID);
+    balance = BigInt(await read("balance", [childScVal], KUSD_ID));
+  }
+  if (balance < fee) {
+    throw new Error(`child ${childAddress} has ${balance} KUSD, needs ${fee}`);
+  }
+  const tx = await write(
+    "buy",
+    [childScVal, u32(DEMO_MARKET), i128(DEMO_COVER)],
+    KLEEP_ID,
+    child,
+  );
+  const actualId = Number(await read("get_policy_count"));
+  const policy = normalizePolicy(await read("get_policy", [u32(actualId)]));
+  return { child, tx, actualId, policy };
 }
 
 function statusOf(policy) {
@@ -240,9 +316,15 @@ async function processRealClaimsAndReleases(state, now) {
 async function countDemo(state, now) {
   let active = 0;
   let ripe = 0;
+  let other = 0;
   for (const policy of state.policies) {
     if (policy.market_id !== DEMO_MARKET || policy.status !== "Open") continue;
     if (now > policy.claim_deadline) continue;
+    const serviceOwned = isDemoOwner(policy.id, policy.owner);
+    if (!serviceOwned) {
+      other += 1;
+      continue;
+    }
     active += 1;
     const windowStart = latestFinishedWindow(policy, now);
     if (windowStart === null) continue;
@@ -254,7 +336,7 @@ async function countDemo(state, now) {
       log({ event: "demo_preview_failed", policy_id: policy.id, error: String(err) });
     }
   }
-  return { active, ripe };
+  return { active, ripe, other };
 }
 
 async function maintainDemo(state, now) {
@@ -263,8 +345,15 @@ async function maintainDemo(state, now) {
     log({ event: "demo_market_missing" });
     return;
   }
-  const { active, ripe } = await countDemo(state, now);
-  log({ event: "demo_status", active, ripe, target: TARGET_ACTIVE_DEMO, min_ripe: MIN_RIPE_DEMO });
+  const { active, ripe, other } = await countDemo(state, now);
+  log({
+    event: "demo_status",
+    active,
+    ripe,
+    other_active: other,
+    target: TARGET_ACTIVE_DEMO,
+    min_ripe: MIN_RIPE_DEMO,
+  });
 
   let toBuy = Math.max(0, TARGET_ACTIVE_DEMO - active);
   if (toBuy === 0) return;
@@ -279,34 +368,29 @@ async function maintainDemo(state, now) {
   }
   if (toBuy <= 0) return;
 
-  if (fee > 0n) {
-    let balance = BigInt(await read("balance", [new Address(keeperAddress).toScVal()], KUSD_ID));
-    if (balance < fee * BigInt(toBuy)) {
-      try {
-        const faucetTx = await write("faucet", [keeperScVal], KUSD_ID);
-        log({ event: "faucet", tx: faucetTx.hash });
-        balance = BigInt(await read("balance", [new Address(keeperAddress).toScVal()], KUSD_ID));
-      } catch (err) {
-        log({ event: "faucet_failed", error: String(err) });
-      }
-    }
-    const maxByFee = balance / fee;
-    if (maxByFee < BigInt(toBuy)) {
-      log({ event: "demo_fee_short", balance: balance.toString(), fee: fee.toString(), needed: toBuy });
-      toBuy = Number(maxByFee);
-    }
-  }
-  if (toBuy <= 0) return;
-
   for (let i = 0; i < toBuy; i++) {
     try {
-      const tx = await write("buy", [keeperScVal, u32(DEMO_MARKET), i128(DEMO_COVER)]);
-      const after = Number(await read("get_policy_count"));
+      // Each demo policy gets its own throwaway owner key, derived from
+      // DEMO_KEY_MASTER + the next policy id. The browser can then load that
+      // single testnet key to claim its own payout. No admin, underwriter,
+      // keeper or issuer key is ever handed out.
+      const before = Number(await read("get_policy_count"));
+      const expectedId = before + 1;
+      const { child, tx, actualId, policy } = await buyDemoForChild(
+        expectedId,
+        market,
+        fee,
+      );
+      const ownerMatches = policy.owner === child.publicKey();
       log({
         event: "buy_demo",
         market_id: DEMO_MARKET,
         cover: DEMO_COVER.toString(),
-        policy_count: after,
+        policy_count: actualId,
+        policy_id: actualId,
+        expected_id: expectedId,
+        owner: child.publicKey(),
+        owner_matches_policy: ownerMatches,
         tx: tx.hash,
       });
     } catch (err) {

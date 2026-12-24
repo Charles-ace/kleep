@@ -10,7 +10,15 @@ export async function GET(request) {
     const rawAddress = searchParams.get("address");
     const address =
       rawAddress && isValidPublicKey(rawAddress) ? rawAddress : null;
-    const data = await getAppState({ address });
+    const rawVisitor = searchParams.get("visitor");
+    const visitor =
+      rawVisitor && rawVisitor.length <= 128 ? rawVisitor : null;
+    const skip = (searchParams.get("skip") ?? "")
+      .split(",")
+      .map((value) => Number(value))
+      .filter((value) => Number.isInteger(value) && value > 0)
+      .slice(0, 64);
+    const data = await getAppState({ address, visitor, skip });
     return NextResponse.json(data, {
       headers: { "Cache-Control": "no-store" },
     });

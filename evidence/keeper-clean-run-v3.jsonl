@@ -1,0 +1,4 @@
+{"ts":"2026-12-24T09:37:07.794Z","event":"run_start","ledger":6416272,"now":1798105019,"policies":18,"keeper":"GBOJ622QUVXJUPOUZLUYXUZUBFS66EZAJ6EF7ZW7QJVOTQ5L5EZ2CT6L"}
+{"ts":"2026-12-24T09:37:13.802Z","event":"demo_status","active":16,"ripe":0,"other_active":0,"target":16,"min_ripe":5}
+{"ts":"2026-12-24T09:37:13.802Z","event":"real_cheat_status","fresh":2,"target":2,"fresh_window_s":129600}
+{"ts":"2026-12-24T09:37:13.803Z","event":"run_done"}

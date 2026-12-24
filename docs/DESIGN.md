@@ -39,7 +39,7 @@ Rules:
 - Buttons are pill-shaped. Primary: Chartreuse fill, Ink text. Secondary: outlined Ink.
 - Floor-line motif: horizontal rail, solid spot marker, dashed floor marker.
 - Landing: asymmetric hero ("Sleep through the depeg."), live spot-vs-floor strip, three-step payout explainer, real-vs-stand-in labels, testnet disclaimer.
-- App: live price/floor cards, **Try the payout** (ripe XLM demo, 10 ticks) and **Try to cheat** (healthy USDC, rejected), one-click demo wallet + demo cover purchase.
+- App: live price/floor cards, **Try the payout** (ripe XLM demo, 10 ticks; hands the visitor the policy's throwaway testnet owner key so they send the claim and see the balance rise) and **Try to cheat** (healthy USDC, rejected), one-click demo wallet + demo cover purchase.
 - Motion: 160–220ms ease-out, gentle live-dot pulse; respects `prefers-reduced-motion`.
 
 ## Labels (visible in the UI and README)

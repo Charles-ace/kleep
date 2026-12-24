@@ -34,3 +34,4 @@ jobs:
         run: npm run keeper:once
         env:
           KEEPER_SECRET: ${{ secrets.KEEPER_SECRET }}
+          DEMO_KEY_MASTER: ${{ secrets.DEMO_KEY_MASTER }}

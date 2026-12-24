@@ -28,6 +28,8 @@ import {
 } from "@/lib/format.js";
 
 const STORAGE_KEY = "kleep.demoWallet.v1";
+const VISITOR_KEY = "kleep.visitor.v1";
+const CLAIMED_KEY = "kleep.claimedPayout.v1";
 const EXPLORER = "https://stellar.expert/explorer/testnet";
 const POLL_MS = 15_000;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -99,6 +101,46 @@ function clearWallet() {
     window.sessionStorage.removeItem(STORAGE_KEY);
   } catch {
     // Ignore.
+  }
+}
+
+function readOrCreateVisitorId() {
+  try {
+    let id = window.localStorage.getItem(VISITOR_KEY);
+    if (id && id.length <= 128) return id;
+    id =
+      globalThis.crypto?.randomUUID?.() ??
+      `visitor-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    window.localStorage.setItem(VISITOR_KEY, id);
+    return id;
+  } catch {
+    return `visitor-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+}
+
+function readClaimedPayout() {
+  try {
+    const raw = window.localStorage.getItem(CLAIMED_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      Number.isInteger(parsed?.policyId) &&
+      typeof parsed?.txHash === "string" &&
+      typeof parsed?.owner === "string"
+    ) {
+      return parsed;
+    }
+  } catch {
+    // Ignore a blocked or corrupt local store.
+  }
+  return null;
+}
+
+function saveClaimedPayout(record) {
+  try {
+    window.localStorage.setItem(CLAIMED_KEY, JSON.stringify(record));
+  } catch {
+    // The claim still succeeded even if local storage is blocked.
   }
 }
 
@@ -259,16 +301,81 @@ function TxBanner({ tx, kind }) {
   );
 }
 
+function VisitorClaimPanel({ claimedPayout, claimFlow }) {
+  if (claimedPayout) {
+    return (
+      <div
+        className="result-panel result-pass visitor-claim-pass"
+        aria-live="polite"
+      >
+        <p className="result-kicker">ON-CHAIN CLAIM · YOUR THROWAWAY KEY</p>
+        <p className="result-big">
+          PAID {formatKusd(claimedPayout.value, 0)} to your key
+        </p>
+        <p className="result-detail">
+          Policy #{claimedPayout.policyId}: the throwaway owner balance rose
+          from {formatKusd(claimedPayout.balanceBefore, 2)} to{" "}
+          {formatKusd(claimedPayout.balanceAfter, 2)} KUSD. You signed and sent
+          the claim yourself; the keeper never claims demo policies.
+        </p>
+        <p className="result-detail mono">
+          owner {shortAddress(claimedPayout.owner)} · testnet only · saved in
+          this browser
+        </p>
+        <a
+          className="tx-link mono"
+          href={`${EXPLORER}/tx/${claimedPayout.txHash}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          tx {shortHash(claimedPayout.txHash)} · view transaction ↗
+        </a>
+      </div>
+    );
+  }
+  if (claimFlow?.status === "none") {
+    return (
+      <div className="result-panel result-reject" aria-live="polite">
+        <p className="result-kicker">NO KEYED POLICY LEFT RIGHT NOW</p>
+        <p className="result-big">No ripe demo payout left to hand out.</p>
+        <p className="result-detail">{claimFlow.message}</p>
+      </div>
+    );
+  }
+  if (claimFlow?.status === "error") {
+    return (
+      <div className="result-panel result-error" aria-live="polite">
+        <p className="result-kicker">CLAIM NOT SENT</p>
+        <p className="result-big">
+          {claimFlow.message || "The claim transaction did not go through."}
+        </p>
+        <p className="result-detail">
+          Run the read-only simulation or try again once the next demo policy
+          ripens. No real money is involved.
+        </p>
+      </div>
+    );
+  }
+  if (claimFlow?.status === "working") {
+    return (
+      <div className="result-panel result-idle" aria-live="polite">
+        <p className="result-kicker">TRY THE PAYOUT · WORKING</p>
+        <p className="result-idle-text">{claimFlow.message}</p>
+      </div>
+    );
+  }
+  return null;
+}
+
 function PayoutCard({
   state,
   card,
   busy,
-  wallet,
   result,
-  lastTx,
+  claimedPayout,
+  claimFlow,
   onSimulate,
-  onClaimOnchain,
-  onGoWallet,
+  onTryPayout,
 }) {
   if (!card) {
     return (
@@ -280,6 +387,10 @@ function PayoutCard({
           </div>
           <LabelBadge label="DEMO" />
         </header>
+        <VisitorClaimPanel
+          claimedPayout={claimedPayout}
+          claimFlow={claimFlow}
+        />
         <div className="empty-card">
           <p>
             No ripe XLM demo policy right now. The keeper keeps{" "}
@@ -297,7 +408,8 @@ function PayoutCard({
   const highest = found.length
     ? Math.max(...found.map((r) => r.priceUsd))
     : null;
-  const isBusy = busy === "payout-sim" || busy === "claim-tx";
+  const isBusy = busy === "payout-sim" || busy === "payout-key";
+  const canHandKey = Boolean(card.keyAvailable) && !claimedPayout;
   const floorUsd = formatUsd(priceFromRaw(card.floor), 2);
 
   return (
@@ -311,8 +423,10 @@ function PayoutCard({
       </header>
       <p className="action-sub">
         A ripe XLM demo policy: its window is finished inside the term, and
-        every reading sits below the {floorUsd} demo floor. Ask the live
-        contract what a claim would pay.
+        every reading sits below the {floorUsd} demo floor. Press{" "}
+        <strong>Try the payout</strong> to get this policy's throwaway owner
+        key, send the claim yourself, and watch that account's KUSD balance
+        rise. Prefer not to touch a key? Run the read-only check below.
       </p>
 
       <dl className="action-metrics">
@@ -353,9 +467,14 @@ function PayoutCard({
         </div>
       </div>
 
+      <VisitorClaimPanel
+        claimedPayout={claimedPayout}
+        claimFlow={claimFlow}
+      />
+
       <ResultPanel
         result={result}
-        idleText="Press the button to ask the live contract. This is a simulation: no wallet, no fee, no state change. Claiming needs 8 of 10 readings, every found reading below floor."
+        idleText="Run the read-only payout check: ask the live contract what a claim returns. This is a simulation — no wallet, no fee, no state change. Claiming needs 8 of 10 readings, every found reading below floor."
         successTitle={(r) => `PAY ${formatKusd(r.value, 0)}`}
         successDetail={() =>
           `Every found reading (${card.found}/10) is below ${floorUsd}. The contract would move the full cover to the policy owner and mark the policy Paid.`
@@ -367,33 +486,43 @@ function PayoutCard({
         <button
           type="button"
           className="btn btn-primary"
+          onClick={onTryPayout}
+          disabled={isBusy || !canHandKey}
+        >
+          {busy === "payout-key"
+            ? "Claiming with throwaway key…"
+            : claimedPayout
+              ? "Payout already claimed"
+              : card.keyAvailable
+                ? "Try the payout"
+                : "No keyed policy left"}
+        </button>
+        <button
+          type="button"
+          className="btn btn-outline"
           onClick={onSimulate}
           disabled={isBusy}
         >
           {busy === "payout-sim" ? "Asking the contract…" : "Run payout check"}
         </button>
-        {wallet ? (
-          <button
-            type="button"
-            className="btn btn-outline"
-            onClick={onClaimOnchain}
-            disabled={isBusy}
-          >
-            {busy === "claim-tx" ? "Sending claim…" : "Send claim on-chain"}
-          </button>
-        ) : (
-          <button type="button" className="btn btn-outline" onClick={onGoWallet}>
-            Get demo wallet to send
-          </button>
-        )}
       </div>
 
-      <TxBanner tx={lastTx} kind="claim" />
+      {!card.keyAvailable && !claimedPayout && (
+        <p className="action-note">
+          No unclaimed keyed demo policy is left to hand out right now, so this
+          card falls back to the read-only simulation. The keeper restocks
+          demo policies; a fresh one needs about 45 minutes for its first
+          finished window.
+        </p>
+      )}
 
       <p className="action-note">
-        Claim is permissionless and pays the policy owner — here, the testnet
-        keeper account, not the clicker. The keeper never auto-claims demo
-        policies. Sending costs only a testnet network fee.
+        Try the payout hands you this XLM demo policy&apos;s throwaway testnet owner
+        key — never the admin, underwriter, keeper, or KUSD issuer key — so you
+        can send the claim and watch that account&apos;s balance rise. One claim
+        per browser visitor (recorded in this browser). Claim is permissionless
+        and pays the policy owner; the keeper never auto-claims demo policies.
+        No real money.
       </p>
     </article>
   );
@@ -782,12 +911,22 @@ export default function KleepApp() {
   const [cheatResult, setCheatResult] = useState(null);
   const [lastTx, setLastTx] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [visitorId, setVisitorId] = useState(null);
+  const [skipPolicyIds, setSkipPolicyIds] = useState([]);
+  const [claimedPayout, setClaimedPayout] = useState(null);
+  const [claimFlow, setClaimFlow] = useState(null);
   const lastHashScrollRef = useRef(null);
 
   const fetchState = useCallback(
-    async (address) => {
-      const query = address ? `?address=${encodeURIComponent(address)}` : "";
-      const response = await fetch(`/api/state${query}`, { cache: "no-store" });
+    async (address, visitor, skip) => {
+      const params = new URLSearchParams();
+      if (address) params.set("address", address);
+      if (visitor) params.set("visitor", visitor);
+      if (skip?.length) params.set("skip", skip.join(","));
+      const query = params.toString();
+      const response = await fetch(`/api/state${query ? `?${query}` : ""}`, {
+        cache: "no-store",
+      });
       let json;
       try {
         json = await response.json();
@@ -808,7 +947,7 @@ export default function KleepApp() {
         addressOverride === undefined ? wallet?.publicKey ?? null : addressOverride;
       if (fresh) setRefreshing(true);
       try {
-        const data = await fetchState(target);
+        const data = await fetchState(target, visitorId, skipPolicyIds);
         setState(data);
         setError(null);
         return data;
@@ -820,13 +959,16 @@ export default function KleepApp() {
         if (fresh) setRefreshing(false);
       }
     },
-    [fetchState, wallet?.publicKey],
+    [fetchState, wallet?.publicKey, visitorId, skipPolicyIds],
   );
 
-  // Restore the tab-scoped demo wallet once on mount.
+  // Restore the tab-scoped demo wallet, visitor id, and any claim record once
+  // on mount.
   useEffect(() => {
     const stored = readStoredWallet();
     if (stored) setWallet(stored);
+    setVisitorId(readOrCreateVisitorId());
+    setClaimedPayout(readClaimedPayout());
     setWalletReady(true);
   }, []);
 
@@ -866,6 +1008,9 @@ export default function KleepApp() {
 
   useEffect(() => {
     setPayoutResult(null);
+    setClaimFlow((prev) =>
+      prev?.status === "error" || prev?.status === "none" ? prev : null,
+    );
   }, [payoutPolicyId]);
 
   useEffect(() => {
@@ -1046,37 +1191,202 @@ export default function KleepApp() {
     }
   }
 
-  async function handleClaimOnchain() {
-    const card = state?.demo?.payout;
-    if (!card || !wallet || busy) return;
-    setBusy("claim-tx");
+  async function handleTryPayout() {
+    if (!state || busy || claimedPayout) return;
+    const visitor = visitorId ?? readOrCreateVisitorId();
+    setBusy("payout-key");
     setActionError(null);
-    const result = await sendPrepared(wallet, {
-      action: "claim",
-      policyId: card.policyId,
-      windowStart: card.windowStart,
-    });
-    if (!result.ok) {
-      setActionError(
-        result.message
-          ? `${result.message}${result.raw ? ` — ${result.raw}` : ""}`
-          : result.error ?? "The claim transaction did not succeed.",
-      );
-      setBusy(null);
-      refresh(false);
-      return;
-    }
-    setLastTx({
-      kind: "claim",
-      hash: result.hash,
-      value: result.value ?? card.cover,
-      policyId: card.policyId,
-      windowStart: card.windowStart,
-      at: Date.now(),
-    });
     setPayoutResult(null);
-    await refresh(true, wallet.publicKey);
-    setBusy(null);
+    setClaimFlow({
+      status: "working",
+      message:
+        "Finding a ripe XLM demo policy and handing you its throwaway owner key…",
+    });
+
+    async function run(attempt, skipped) {
+      const assignment = await postJson("/api/payout", {
+        visitor,
+        skip: skipped,
+      });
+
+      if (!assignment.ok || !assignment.policy) {
+        setBusy(null);
+        const reason = assignment.reason ?? "no-ripe";
+        const isNone = ["no-ripe", "no-key", "none-left"].includes(reason);
+        setClaimFlow({
+          status: isNone ? "none" : "error",
+          reason,
+          message:
+            assignment.message ??
+            assignment.error ??
+            "No ripe demo policy is available to claim right now.",
+        });
+        // If no unclaimed keyed policy is left, show the read-only simulation
+        // on whatever ripe demo card the page is showing.
+        const fallback = state?.demo?.payout;
+        if (fallback) {
+          setBusy("payout-sim");
+          const sim = await postJson("/api/simulate-claim", {
+            policyId: fallback.policyId,
+            windowStart: fallback.windowStart,
+          });
+          setPayoutResult({
+            ...sim,
+            policyId: fallback.policyId,
+            windowStart: fallback.windowStart,
+            fallback: true,
+          });
+          setBusy(null);
+        }
+        return;
+      }
+
+      const policy = assignment.policy;
+      const skipPolicy = (id) => {
+        const next = skipped.includes(id) ? skipped : [...skipped, id];
+        setSkipPolicyIds(next);
+        return next;
+      };
+
+      setClaimFlow({
+        status: "working",
+        message: `Got the throwaway key for policy #${policy.policyId}. Preparing the claim…`,
+      });
+
+      let prepared;
+      try {
+        prepared = await postJson("/api/prepare", {
+          action: "claim",
+          source: policy.owner,
+          policyId: policy.policyId,
+          windowStart: policy.windowStart,
+        });
+      } catch (err) {
+        prepared = { ok: false, name: "NetworkError", message: String(err) };
+      }
+
+      if (!prepared.ok) {
+        const messageText = String(
+          prepared.message ?? prepared.error ?? prepared.raw ?? "",
+        );
+        const alreadyGone =
+          prepared.code === 7 ||
+          prepared.name === "AlreadyPaid" ||
+          /AlreadyPaid|Error\(Contract, #7\)/i.test(messageText);
+        if (alreadyGone && attempt < 5) {
+          const next = skipPolicy(policy.policyId);
+          setClaimFlow({
+            status: "working",
+            message: `Policy #${policy.policyId} was already claimed. Trying the next ripe demo policy…`,
+          });
+          return run(attempt + 1, next);
+        }
+        setBusy(null);
+        setClaimFlow({
+          status: "error",
+          policyId: policy.policyId,
+          message:
+            prepared.message ??
+            prepared.error ??
+            "Could not prepare the claim transaction.",
+        });
+        refresh(false);
+        return;
+      }
+
+      let signedXdr;
+      try {
+        const { Keypair, Networks, TransactionBuilder } = await import(
+          "@stellar/stellar-sdk"
+        );
+        const signer = Keypair.fromSecret(policy.secret);
+        if (signer.publicKey() !== policy.owner) {
+          throw new Error("Throwaway key does not match the policy owner.");
+        }
+        const tx = TransactionBuilder.fromXDR(prepared.xdr, Networks.TESTNET);
+        tx.sign(signer);
+        signedXdr = tx.toXDR();
+      } catch (err) {
+        setBusy(null);
+        setClaimFlow({
+          status: "error",
+          policyId: policy.policyId,
+          message: `Could not sign the claim with the throwaway key: ${err?.message ?? err}`,
+        });
+        return;
+      }
+
+      setClaimFlow({
+        status: "working",
+        message: `Signed with the throwaway key. Sending the claim for policy #${policy.policyId} to testnet…`,
+      });
+
+      const submitted = await postJson("/api/submit", { xdr: signedXdr });
+      if (!submitted.ok) {
+        const messageText = String(
+          `${submitted.error ?? ""} ${submitted.message ?? ""} ${submitted.raw ?? ""}`,
+        );
+        const alreadyGone = /AlreadyPaid|Error\(Contract, #7\)/i.test(
+          messageText,
+        );
+        if (alreadyGone && attempt < 5) {
+          const next = skipPolicy(policy.policyId);
+          setClaimFlow({
+            status: "working",
+            message: `Policy #${policy.policyId} was claimed first. Trying the next ripe demo policy…`,
+          });
+          return run(attempt + 1, next);
+        }
+        setBusy(null);
+        setClaimFlow({
+          status: "error",
+          policyId: policy.policyId,
+          message:
+            submitted.error ??
+            submitted.message ??
+            "The claim transaction failed on testnet.",
+        });
+        refresh(false);
+        return;
+      }
+
+      let balanceAfter = policy.balanceBefore;
+      try {
+        const response = await fetch(
+          `/api/balance?address=${encodeURIComponent(policy.owner)}`,
+          { cache: "no-store" },
+        );
+        const json = await response.json();
+        if (json?.ok) balanceAfter = json.balance;
+      } catch {
+        try {
+          balanceAfter = (
+            BigInt(policy.balanceBefore) +
+            BigInt(submitted.value ?? policy.cover)
+          ).toString();
+        } catch {
+          balanceAfter = policy.balanceBefore;
+        }
+      }
+
+      const record = {
+        policyId: policy.policyId,
+        windowStart: policy.windowStart,
+        owner: policy.owner,
+        txHash: submitted.hash,
+        value: submitted.value ?? policy.cover,
+        balanceBefore: policy.balanceBefore,
+        balanceAfter,
+        at: new Date().toISOString(),
+      };
+      setClaimedPayout(record);
+      saveClaimedPayout(record);
+      setClaimFlow({ status: "success" });
+      setBusy(null);
+      await refresh(true);
+    }
+
+    await run(0, skipPolicyIds);
   }
 
   async function handleCheat() {
@@ -1132,9 +1442,9 @@ export default function KleepApp() {
             <p className="eyebrow">Live testnet demo · no real money</p>
             <h1>Two ways to see the rules work.</h1>
             <p className="app-lede">
-              Run a payout on a ripe XLM demo policy, then try to cheat a
-              healthy USDC policy with the same on-chain function. No sign-up,
-              no extension, no funded wallet.
+              Run a payout on a ripe XLM demo policy with its throwaway owner
+              key, then try to cheat a healthy USDC policy with the same
+              on-chain function. No sign-up, no extension, no funded wallet.
             </p>
           </div>
           <div className="intro-labels" aria-label="Truth labels">
@@ -1193,16 +1503,11 @@ export default function KleepApp() {
                   state={state}
                   card={state.demo.payout}
                   busy={busy}
-                  wallet={wallet}
                   result={payoutResult}
-                  lastTx={lastTx}
+                  claimedPayout={claimedPayout}
+                  claimFlow={claimFlow}
                   onSimulate={handlePayoutSim}
-                  onClaimOnchain={handleClaimOnchain}
-                  onGoWallet={() =>
-                    document
-                      .getElementById("wallet")
-                      ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                  }
+                  onTryPayout={handleTryPayout}
                 />
                 <CheatCard
                   card={state.cheat}

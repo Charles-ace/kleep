@@ -7,12 +7,12 @@ import { REPO_URL } from "@/lib/config.js";
 
 const EXPLORER = "https://stellar.expert/explorer/testnet";
 const PAYOUT_TX =
-  "ff00c97fca85ab6175ef7c08e10f4b6d5973c068bc1281dfa7670c691d0f6492";
+  "762ca176f072f076a3545baa4a5bed5285b0caec9a5dabe2f8788e36c364f992";
 
 export const metadata = {
   title: "Kleep — Sleep through the depeg",
   description:
-    "Parametric downside cover for stablecoins on Stellar testnet. If Reflector prints below your floor for 8 of 10 five-minute ticks, the contract pays. Try the live payout check with no wallet.",
+    "Parametric downside cover for stablecoins on Stellar testnet. If Reflector prints below your floor for 8 of 10 five-minute ticks, the contract pays. Try the payout with a throwaway testnet key and no wallet setup.",
 };
 
 const TRUTH_LABELS = [
@@ -50,14 +50,14 @@ export default function LandingPage() {
               </p>
               <div className="hero-ctas">
                 <Link className="btn btn-primary btn-lg" href="/app#payout">
-                  Run the free payout check <span aria-hidden="true">→</span>
+                  Try the payout <span aria-hidden="true">→</span>
                 </Link>
                 <a className="btn btn-outline btn-lg" href="#live">
                   See live floors
                 </a>
               </div>
               <p className="hero-cta-note">
-                No sign-up · no wallet needed · under 2 minutes
+                No sign-up · no wallet setup · you get a throwaway testnet key
               </p>
               <p className="hero-facts mono">
                 <strong>21/21</strong> tests pass · <strong>0</strong> mock
@@ -70,7 +70,7 @@ export default function LandingPage() {
                 <div className="specimen-back" aria-hidden="true" />
                 <article
                   className="policy-ticket specimen payout-receipt"
-                  aria-label="Real testnet payout receipt: XLM demo policy 1 paid 1,000 KUSD"
+                  aria-label="Real testnet payout receipt: XLM demo policy 14 paid 1,000 KUSD"
                 >
                   <header className="ticket-top">
                     <span className="ticket-kicker">
@@ -86,7 +86,7 @@ export default function LandingPage() {
                       <div className="ticket-asset">
                         <span className="ticket-symbol">XLM</span>
                         <span className="ticket-state">
-                          policy #1 · 10/10 ticks below floor
+                          policy #14 · 10/10 ticks below floor
                         </span>
                       </div>
                       <div className="ticket-floor">
@@ -113,7 +113,7 @@ export default function LandingPage() {
                     </div>
                     <div>
                       <dt>Highest found tick</dt>
-                      <dd>$0.11328 · below floor</dd>
+                      <dd>$0.11695 · below floor</dd>
                     </div>
                   </dl>
                   <footer className="ticket-foot receipt-foot">
@@ -123,9 +123,9 @@ export default function LandingPage() {
                       target="_blank"
                       rel="noreferrer"
                     >
-                      TX ff00c97f…0f6492 · view ↗
+                      TX 762ca176…64f992 · view ↗
                     </a>
-                    <span className="ticket-no">POLICY #1</span>
+                    <span className="ticket-no">POLICY #14</span>
                   </footer>
                 </article>
               </div>
@@ -149,8 +149,10 @@ export default function LandingPage() {
                 <h2>Do both sides of the contract.</h2>
               </div>
               <p className="section-lede">
-                No wallet, no fee. Both call the live contract as free
-                simulations on real Reflector prices.
+                No sign-up, no wallet setup. The payout test hands you a
+                throwaway testnet key so you can send a real claim yourself and
+                watch that key&apos;s balance rise; the cheat test is a free
+                simulation on real Reflector prices.
               </p>
             </div>
 
@@ -168,11 +170,12 @@ export default function LandingPage() {
                 </div>
                 <h3>Try the payout</h3>
                 <p>
-                  Ten live XLM ticks, every one below the $0.50 demo floor. Ask
-                  the contract what a claim returns.
+                  Ten live XLM ticks, every one below the $0.50 demo floor. Get
+                  the ripe policy&apos;s throwaway owner key, send the claim
+                  yourself, and watch that account&apos;s KUSD balance rise.
                 </p>
                 <Link className="btn btn-primary btn-lg try-btn" href="/app#payout">
-                  Run the payout check <span aria-hidden="true">→</span>
+                  Try the payout <span aria-hidden="true">→</span>
                 </Link>
               </article>
 
@@ -246,8 +249,8 @@ export default function LandingPage() {
                 <p>
                   Claims depend on roughly 21 hours of Reflector price history,
                   and a payout not claimed before the 6-hour deadline is lost.
-                  Real USDT/USDC markets use the same ten-tick rule over a
-                  7-day term after the 24-hour wait.
+                  Real USDT/USDC markets use the same ten-tick rule over an
+                  8-day term (24-hour wait + 7 days protected).
                 </p>
                 <div className="rules-links">
                   <a
@@ -303,11 +306,11 @@ export default function LandingPage() {
 
       <div className="mobile-cta" aria-label="Try Kleep">
         <span className="mobile-cta-copy">
-          <strong>Free · no wallet</strong>
-          <span>60-second payout check</span>
+          <strong>No sign-up · throwaway key</strong>
+          <span>60-second payout test</span>
         </span>
         <Link className="btn btn-primary" href="/app#payout">
-          Try it now <span aria-hidden="true">→</span>
+          Try the payout <span aria-hidden="true">→</span>
         </Link>
       </div>
 

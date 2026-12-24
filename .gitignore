@@ -9,5 +9,6 @@ tests/.artifacts/
 .env
 .env.*
 *.log
+!evidence/*.log
 
 .DS_Store
