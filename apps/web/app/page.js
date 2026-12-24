@@ -260,7 +260,7 @@ export default function LandingPage() {
                   </a>
                   <a
                     className="text-link"
-                    href={`${REPO_URL}/blob/main/EVIDENCE.md`}
+                    href={`${REPO_URL}/blob/main/docs/EVIDENCE.md`}
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -275,7 +275,7 @@ export default function LandingPage() {
                 <p className="eyebrow eyebrow-light">Truth labels</p>
                 <a
                   className="truth-link mono"
-                  href={`${REPO_URL}/blob/main/REAL_VS_MOCKED.md`}
+                  href={`${REPO_URL}/blob/main/docs/REAL_VS_MOCKED.md`}
                   target="_blank"
                   rel="noreferrer"
                 >

@@ -60,7 +60,7 @@ Deployed 2026-12-23 UTC after explicit user approval to replace the live contrac
 
 ## 4. Contract test suite (updated 24h + `PriceShaky` spec) — 21/21 passing
 
-Command: `cargo test --release` inside WSL Ubuntu-22.04 for `contracts/kleep` (Rust 1.100.1, Soroban SDK 30.1.0). Raw output:
+Command: `cargo test --release` inside WSL Ubuntu-22.04 for `packages/contracts/kleep` (Rust 1.100.1, Soroban SDK 30.1.0). Raw output:
 
 ```text
 running 21 tests

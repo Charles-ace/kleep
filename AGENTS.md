@@ -4,15 +4,15 @@ Read this before changing anything. Kleep is a live hackathon prototype on **Ste
 
 ## What this is
 
-Parametric downside cover for stablecoins. Markets are immutable at creation; the contract reads Reflector prices and pays the full cover when 8 of 10 five-minute ticks print below the floor. See `README.md` for the rules and `DESIGN.md` for the approved design grammar ("Quiet Ledger", chartreuse `#D7FF3F`, Bone, Paper, Ink, Deep Pine, Cover Green, Held Red; Bricolage Grotesque / Instrument Sans / JetBrains Mono; floor-line motif; no gradients or glassmorphism).
+Parametric downside cover for stablecoins. Markets are immutable at creation; the contract reads Reflector prices and pays the full cover when 8 of 10 five-minute ticks print below the floor. See `README.md` for the rules and `docs/DESIGN.md` for the approved design grammar ("Quiet Ledger", chartreuse `#D7FF3F`, Bone, Paper, Ink, Deep Pine, Cover Green, Held Red; Bricolage Grotesque / Instrument Sans / JetBrains Mono; floor-line motif; no gradients or glassmorphism).
 
 ## Ground rules
 
-1. **Never redeploy or replace the deployed contracts without explicit user approval.** Active Kleep v2 (24-hour real wait + `PriceShaky` #11): `CBRNC6QDSJDQ7BK2GVQRXEPHPBUZ2GRWQLCDMH7HLARHPYHG7QUDY4TU`. Historical Kleep v1 (1-hour real wait, no `PriceShaky`, left untouched on-chain): `CCX6XYME3Y6IASUJIQ5FHNB6EBL2C2TVKC62256BVFQIPPALCE2YEAMH`. Deployed KUSD: `CD6RP7OENUNTUGVIWAYU2IK6WAJG4I4DWKEEQ42WZOHJEI35UMJKXUM5`. Constants live in `lib/config.js`. The v2 deployment was performed after explicit user approval on 2026-12-23; future replacements need the same approval and a new Gate 0 evidence record.
+1. **Never redeploy or replace the deployed contracts without explicit user approval.** Active Kleep v2 (24-hour real wait + `PriceShaky` #11): `CBRNC6QDSJDQ7BK2GVQRXEPHPBUZ2GRWQLCDMH7HLARHPYHG7QUDY4TU`. Historical Kleep v1 (1-hour real wait, no `PriceShaky`, left untouched on-chain): `CCX6XYME3Y6IASUJIQ5FHNB6EBL2C2TVKC62256BVFQIPPALCE2YEAMH`. Deployed KUSD: `CD6RP7OENUNTUGVIWAYU2IK6WAJG4I4DWKEEQ42WZOHJEI35UMJKXUM5`. Constants live in `apps/web/lib/config.js`. The v2 deployment was performed after explicit user approval on 2026-12-23; future replacements need the same approval and a new Gate 0 evidence record.
 2. **No upgrades, no admin setters for the oracle, no admin path that moves reserved money.** The constructor stores admin, token and oracle once. `withdraw` can only take free money; reserved cover is released only after the claim deadline via `release`.
-3. **Only Reflector prices.** No other oracle, no fallback price, no mock/replay data in deployed code. The only stub oracle is inside `#[cfg(test)]` in `contracts/kleep/src/lib.rs`.
+3. **Only Reflector prices.** No other oracle, no fallback price, no mock/replay data in deployed code. The only stub oracle is inside `#[cfg(test)]` in `packages/contracts/kleep/src/lib.rs`.
 4. **Keep the demo exemption narrow.** `Market.is_demo` is immutable. DEMO markets keep their own rules: waiting is next tick, and they skip **only** the buy-time `AlreadyBelowFloor` and real-market `PriceShaky` checks. `StalePrice`, `PoolShort` and all seven claim rules apply identically to every market. Do not "fix" the demo floor to make it realistic — the demo market exists to demonstrate a payout.
-5. **Truth labels are part of the product.** Every claim about what is real carries one of: `REAL`, `DEMO`, `STAND-IN`, `PLACEHOLDER`. See `REAL_VS_MOCKED.md`. Do not remove labels from the UI, and keep the XLM demo disclosure exact:
+5. **Truth labels are part of the product.** Every claim about what is real carries one of: `REAL`, `DEMO`, `STAND-IN`, `PLACEHOLDER`. See `docs/REAL_VS_MOCKED.md`. Do not remove labels from the UI, and keep the XLM demo disclosure exact:
    > DEMO: `is_demo = true` immutable flag sets floor above spot and skips the buy-time `AlreadyBelowFloor` and real-market `PriceShaky` checks only; stale-price, solvency, and all 7 on-chain claim rules are identical to real markets.
 6. **Real-market buy and timing rules.** `buy` rejects `StalePrice` on every market, `AlreadyBelowFloor` and `PriceShaky` on real markets only, and `PoolShort` everywhere. `PriceShaky` (#11) means any of the last 10 readings ending at the newest oracle tick is below `$0.995` (`99_500_000_000_000`), or fewer than 8 readings exist. Real USDT/USDC markets are created with `waiting_time = 86_400` (24 hours); `eligible_from` is the first tick at or after `bought_at + waiting_time`, so any claim window starting in the first 24 hours returns `TooEarly`. The XLM demo market keeps `waiting_time = 0` (next tick) and a 24-hour term.
 7. **Claims are permissionless and pay the policy owner.** Keeper-owned policies pay the keeper account when claimed; the UI says so. Never imply a visitor clicking a claim receives the payout on a keeper-owned policy.
@@ -47,25 +47,25 @@ The keeper workflow (`.github/workflows/keeper.yml`) runs `npm run keeper:once` 
 Rust 1.100.1 with target `wasm32v1-none`; Soroban SDK 30.1.0. Build scripts are portable and live beside each contract:
 
 ```bash
-cd contracts/kleep && ./build.sh
-cd contracts/kleep-usd && ./build.sh
+cd packages/contracts/kleep && ./build.sh
+cd packages/contracts/kleep-usd && ./build.sh
 ```
 
-Expected Kleep test result: **21 passed** (all 13 break tests plus payout/release/auth/demo rules). The WASM SHA-256 of the deployed contract (and the KUSD token) is recorded in [`EVIDENCE.md`](./EVIDENCE.md) from the real upload transaction.
+Expected Kleep test result: **21 passed** (all 13 break tests plus payout/release/auth/demo rules). The WASM SHA-256 of the deployed contract (and the KUSD token) is recorded in [`docs/EVIDENCE.md`](./docs/EVIDENCE.md) from the real upload transaction.
 
 Changing contract source does **not** change the deployed addresses above. Any redeploy requires explicit approval and a new Gate 0 evidence record.
 
 ## Repo map
 
-- `app/page.js`, `app/app/page.js` — landing page and `/app`; `app/layout.js` loads fonts; `app/globals.css`, `app/landing.css`, `app/app.css` hold all styling.
-- `components/` — `KleepApp.jsx` (client workspace: polling, simulations, demo wallet, buy, on-chain claim), `LiveMarkets.jsx`, `FloorLane.jsx`, `ReadingsGrid.jsx`, `LabelBadge.jsx`, header/footer/logo.
-- `app/api/*/route.js` — server routes: `prices`, `state`, `simulate-claim`, `prepare`, `submit`, `wallet/fund`. Allow-listed prepare actions only: `faucet`, `buy_demo_cover` (market 3, fixed 1,000 KUSD cover), `claim`.
-- `lib/chain.js` — all RPC reads, state assembly (payout and cheat card selection), simulation, prepared-transaction and Friendbot helpers.
-- `lib/config.js` — public deployment constants. No secrets.
-- `lib/format.js` — formatting/rail helpers (note: `FloorLane` takes raw 14-decimal oracle/floor values).
+- `apps/web/app/page.js`, `apps/web/app/app/page.js` — landing page and `/app`; `apps/web/app/layout.js` loads fonts; `apps/web/app/globals.css`, `apps/web/app/landing.css`, `apps/web/app/app.css` hold all styling.
+- `apps/web/components/` — `KleepApp.jsx` (client workspace: polling, simulations, demo wallet, buy, on-chain claim), `LiveMarkets.jsx`, `FloorLane.jsx`, `ReadingsGrid.jsx`, `LabelBadge.jsx`, header/footer/logo.
+- `apps/web/app/api/*/route.js` — server routes: `prices`, `state`, `simulate-claim`, `prepare`, `submit`, `wallet/fund`. Allow-listed prepare actions only: `faucet`, `buy_demo_cover` (market 3, fixed 1,000 KUSD cover), `claim`.
+- `apps/web/lib/chain.js` — all RPC reads, state assembly (payout and cheat card selection), simulation, prepared-transaction and Friendbot helpers.
+- `apps/web/lib/config.js` — public deployment constants. No secrets.
+- `apps/web/lib/format.js` — formatting/rail helpers (note: `FloorLane` takes raw 14-decimal oracle/floor values).
 - `scripts/keeper.mjs` — keeper (see rules above).
-- `contracts/kleep/src/lib.rs`, `contracts/kleep-usd/src/lib.rs` — contracts and tests.
-- `DESIGN.md`, `REAL_VS_MOCKED.md`, `EVIDENCE.md`, `README.md` — keep them in sync with behaviour and real outputs.
+- `packages/contracts/kleep/src/lib.rs`, `packages/contracts/kleep-usd/src/lib.rs` — contracts and tests.
+- `docs/DESIGN.md`, `docs/REAL_VS_MOCKED.md`, `docs/EVIDENCE.md`, `README.md` — keep them in sync with behaviour and real outputs.
 
 ## App behaviour worth knowing
 
@@ -82,4 +82,4 @@ Changing contract source does **not** change the deployed addresses above. Any r
 3. Browser check of `/` and `/app` at desktop and ~390px width: no console errors, no horizontal overflow, payout simulation passes, cheat simulation rejects, one-click wallet creates and funds, buying demo cover yields a policy and a tx banner.
 4. Keeper dry-run (`npm run keeper:once` with the secret in env) logs a clean run; confirm it never claims a demo policy.
 5. Secret scan of the working tree (no `KEEPER_SECRET` values, no `S...` Stellar secret keys, no `.env*`, no logs).
-6. Update `EVIDENCE.md` with real outputs only.
+6. Update `docs/EVIDENCE.md` with real outputs only.

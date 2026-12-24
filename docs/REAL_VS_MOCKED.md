@@ -32,7 +32,7 @@ Live deployment: **Stellar testnet only**. Nothing here is audited, real coverag
 |---|---|---|
 | XLM demo (market 3) | **DEMO** | DEMO: `is_demo = true` immutable flag sets floor above spot and skips the buy-time `AlreadyBelowFloor` and real-market `PriceShaky` checks only; stale-price, solvency, and all 7 on-chain claim rules are identical to real markets. |
 
-What that means in code (see `contracts/kleep/src/lib.rs`):
+What that means in code (see `packages/contracts/kleep/src/lib.rs`):
 
 - `Market.is_demo` is stored at creation and never changes. `get_market` returns it; the app displays it.
 - Real USDT/USDC markets are created with `waiting_time = 86_400` (24 hours); XLM demo keeps `waiting_time = 0` (first tick after purchase).
@@ -43,8 +43,8 @@ What that means in code (see `contracts/kleep/src/lib.rs`):
 
 ## What is not mocked
 
-- **Deployed bytecode:** the WASM uploaded to Stellar testnet is built from the same `contracts/kleep` and `contracts/kleep-usd` sources in this repo. Build instructions and hashes are in [`EVIDENCE.md`](./EVIDENCE.md).
-- **Stub oracle:** the only stub oracle lives inside `#[cfg(test)]` in `contracts/kleep/src/lib.rs` and is used only by unit tests. `#[cfg(test)]` code is excluded from the release/WASM build.
+- **Deployed bytecode:** the WASM uploaded to Stellar testnet is built from the same `packages/contracts/kleep` and `packages/contracts/kleep-usd` sources in this repo. Build instructions and hashes are in [`EVIDENCE.md`](./EVIDENCE.md).
+- **Stub oracle:** the only stub oracle lives inside `#[cfg(test)]` in `packages/contracts/kleep/src/lib.rs` and is used only by unit tests. `#[cfg(test)]` code is excluded from the release/WASM build.
 - **No replay scripts:** no fixture prices, recorded oracle responses, or scripted "demo mode" exist in the app or keeper. Every price, policy and pool number shown on `/app` is read live from Stellar testnet RPC.
 - **Simulations in the UI:** the "Run payout check" and "Try to cheat" buttons are Stellar RPC `simulateTransaction` calls against the deployed contract. They read live chain state and execute contract logic without submitting a transaction or fee. Sending a claim or buying cover is a real testnet transaction signed by the browser wallet.
 

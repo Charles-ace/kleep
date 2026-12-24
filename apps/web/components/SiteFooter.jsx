@@ -24,10 +24,10 @@ export default function SiteFooter() {
           </div>
           <div className="footer-col">
             <h3>Proof</h3>
-            <a href={`${REPO_URL}/blob/main/EVIDENCE.md`} target="_blank" rel="noreferrer">
+            <a href={`${REPO_URL}/blob/main/docs/EVIDENCE.md`} target="_blank" rel="noreferrer">
               Evidence
             </a>
-            <a href={`${REPO_URL}/blob/main/REAL_VS_MOCKED.md`} target="_blank" rel="noreferrer">
+            <a href={`${REPO_URL}/blob/main/docs/REAL_VS_MOCKED.md`} target="_blank" rel="noreferrer">
               Real vs mocked
             </a>
             <a href={`${REPO_URL}#readme`} target="_blank" rel="noreferrer">

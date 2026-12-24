@@ -1258,14 +1258,14 @@ export default function KleepApp() {
               </p>
               <div className="app-rule-links">
                 <a
-                  href={`${REPO_URL}/blob/main/REAL_VS_MOCKED.md`}
+                  href={`${REPO_URL}/blob/main/docs/REAL_VS_MOCKED.md`}
                   target="_blank"
                   rel="noreferrer"
                 >
                   Real vs stand-in ↗
                 </a>
                 <a
-                  href={`${REPO_URL}/blob/main/EVIDENCE.md`}
+                  href={`${REPO_URL}/blob/main/docs/EVIDENCE.md`}
                   target="_blank"
                   rel="noreferrer"
                 >

@@ -24,7 +24,7 @@ import {
   TARGET_FRESH_REAL,
   TICK,
   WINDOW_SPAN,
-} from "../lib/config.js";
+} from "../apps/web/lib/config.js";
 
 const REAL_MARKETS = new Set([MARKETS.USDT, MARKETS.USDC]);
 const DEMO_MARKET = MARKETS.XLM_DEMO;
