@@ -544,8 +544,8 @@ export async function assignPayoutKey({ visitor = null, skip = [] } = {}) {
         ok: false,
         reason: noRipe ? "no-ripe" : "no-key",
         message: noRipe
-          ? "No ripe XLM demo policy is available right now. The keeper restocks demo policies and each fresh policy needs about 45 minutes for its first finished window."
-          : "No unclaimed ripe demo policy is left right now. The keeper is restocking; the read-only simulation is shown until a fresh policy ripens.",
+          ? "No XLM demo policy is ready to pay right now. The keeper restocks demo policies, and each fresh one needs about 45 minutes of price readings before its first finished window."
+          : "No unclaimed demo policy with a throwaway key is left right now. The keeper is restocking; the read-only check is shown until a fresh policy is ready to pay.",
         ripeCount: pick.ripeCount,
         availableKeyableCount: pick.availableKeyableCount,
         fallbackPolicyId: card?.policyId ?? null,
@@ -595,7 +595,7 @@ export async function assignPayoutKey({ visitor = null, skip = [] } = {}) {
     ok: false,
     reason: "none-left",
     message:
-      "No unclaimed ripe demo policy is left right now. The keeper is restocking; the read-only simulation is shown until a fresh policy ripens.",
+      "No unclaimed demo policy with a throwaway key is left right now. The keeper is restocking; the read-only check is shown until a fresh policy is ready to pay.",
     ripeCount: ripeCards.length,
     availableKeyableCount: 0,
   };

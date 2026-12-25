@@ -10,8 +10,8 @@ export default function SiteFooter() {
           <div className="footer-brand">
             <p className="footer-word">kleep</p>
             <p className="footer-tag">
-              Parametric downside cover for stablecoins, built on Stellar
-              testnet.
+              Payout cover for digital dollars, live on Stellar testnet. Play
+              money only.
             </p>
           </div>
           <div className="footer-col">
@@ -20,7 +20,7 @@ export default function SiteFooter() {
             <Link href="/#live">Live prices</Link>
             <Link href="/#try">Two tests</Link>
             <Link href="/#rules">The rules</Link>
-            <Link href="/#real">Truth labels</Link>
+            <Link href="/#real">What&apos;s real</Link>
           </div>
           <div className="footer-col">
             <h3>Proof</h3>
@@ -28,7 +28,7 @@ export default function SiteFooter() {
               Evidence
             </a>
             <a href={`${REPO_URL}/blob/main/docs/REAL_VS_MOCKED.md`} target="_blank" rel="noreferrer">
-              Real vs mocked
+              Real vs play money
             </a>
             <a href={`${REPO_URL}#readme`} target="_blank" rel="noreferrer">
               README
@@ -44,14 +44,14 @@ export default function SiteFooter() {
           <div className="footer-col footer-truth">
             <h3>Truth labels</h3>
             <div className="badge-row">
-              <LabelBadge label="REAL" title="Reflector prices and on-chain testnet contract rules" />
+              <LabelBadge label="REAL" title="Reflector price readings and on-chain testnet contract payouts" />
               <LabelBadge label="DEMO" title="XLM demo market" />
-              <LabelBadge label="STAND-IN" title="Test dollar KUSD and testnet keeper/underwriter" />
+              <LabelBadge label="STAND-IN" title="Play-money KUSD and testnet keeper/underwriter" />
               <LabelBadge label="PLACEHOLDER" title="Fee rates" />
             </div>
             <p>
-              Prices are REAL. KUSD is test play money. No real funds, no real
-              coverage.
+              Prices are REAL Reflector readings on Stellar testnet. KUSD is
+              play money. No real funds, no real coverage.
             </p>
           </div>
         </div>

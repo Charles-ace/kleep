@@ -1,0 +1,7 @@
+CHEAT_COPY CARD 02 ┬╖ REAL USDC REJECTION TEST Try to cheat REAL No real USDC policy has a finished claim window yet. Real markets wait 24 hours after buying, so the first finished window comes about 25 hours after purchase. The keeper keeps fresh USDC policies open and t
+WALLET_BALANCE 1,000 KUSD
+BUY_TX Γ£ô Cover bought on the XLM demo market ┬╖ policy #19 e09d13c8ΓÇª248f13 ┬╖ view transaction Γåù
+BALANCE_AFTER 990 KUSD
+POLICIES #19 ┬╖ XLM DEMO OPEN 1,000 KUSD cover ┬╖ bought 01:21 UTC ┬╖ first window 01:25 UTC Cover ends Dec 26, 01:21 UTC. The keeper never auto-claims demo policies ΓÇö claim before 07:21 UTC (6 hours after the cover ends) or the payout is lost.
+INLINE_ERRORS none
+LOGS none

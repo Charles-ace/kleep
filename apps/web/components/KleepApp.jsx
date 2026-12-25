@@ -160,44 +160,44 @@ function MarketCard({ market }) {
           <h3 className="market-code">{market.code}</h3>
           <p className="market-kind">
             {market.isDemo
-              ? "XLM demo market · floor above spot"
-              : "Real stablecoin market"}
+              ? "XLM demo market · floor set above the real price"
+              : "Digital dollar · 24h wait · 8-day term"}
           </p>
         </div>
         <LabelBadge label={market.label} />
       </header>
       <div className="market-numbers">
         <div>
-          <span className="tiny-label">Spot</span>
+          <span className="tiny-label">Price now</span>
           <span className="market-price mono">
             {spot === null ? "—" : formatUsd(spot, 4)}
           </span>
           {market.latestPrice && (
             <span className="price-stamp mono">
-              tick {formatUtcTime(market.latestPrice.timestamp)} UTC
+              reading {formatUtcTime(market.latestPrice.timestamp)} UTC
             </span>
           )}
         </div>
         <div className="market-floor-num">
-          <span className="tiny-label">Floor</span>
+          <span className="tiny-label">Payout floor</span>
           <span className="mono">
             {formatUsd(priceFromRaw(market.floor), 2)}
           </span>
-          <span className="price-stamp mono">immutable</span>
+          <span className="price-stamp mono">fixed at creation</span>
         </div>
       </div>
       <FloorLane floorRaw={market.floor} priceRaw={market.latestPrice?.price ?? null} />
       <dl className="app-market-terms">
         <div>
-          <dt>Waiting</dt>
+          <dt>Wait after buy</dt>
           <dd>{formatDuration(market.waitingTime)}</dd>
         </div>
         <div>
-          <dt>Term</dt>
+          <dt>Cover runs</dt>
           <dd>{durationLabel(market.coverLength)}</dd>
         </div>
         <div>
-          <dt>Fee</dt>
+          <dt>Upfront fee</dt>
           <dd>
             {formatBps(market.feeBps)}{" "}
             <LabelBadge label="PLACEHOLDER" title="Fee rate is a placeholder" />
@@ -206,19 +206,21 @@ function MarketCard({ market }) {
       </dl>
       <p className="pool-line">
         <span>
-          Pool free <strong>{formatKusd(market.pool.free, 0)}</strong>
+          Pool: <strong>{formatKusd(market.pool.free, 0)}</strong> free
         </span>
         <span>
-          reserved <strong>{formatKusd(market.pool.reserved, 0)}</strong>
+          <strong>{formatKusd(market.pool.reserved, 0)}</strong> set aside for
+          payouts
         </span>
-        <LabelBadge label="STAND-IN" title="KUSD is a test dollar" />
+        <LabelBadge label="STAND-IN" title="KUSD is play money" />
       </p>
       {market.isDemo && (
         <p className="market-note">
-          <code>is_demo = true</code> sets the floor above spot and skips the
-          buy-time <code>AlreadyBelowFloor</code> and real-market{" "}
-          <code>PriceShaky</code> checks only. Every claim rule is identical to
-          real markets.
+          <strong>DEMO:</strong> <code>is_demo = true</code> immutable flag sets
+          floor above spot and skips the buy-time <code>AlreadyBelowFloor</code>{" "}
+          and real-market <code>PriceShaky</code> checks only; stale-price,
+          solvency, and all 7 on-chain claim rules are identical to real
+          markets.
         </p>
       )}
     </article>
@@ -229,7 +231,7 @@ function ResultPanel({ result, idleText, successTitle, successDetail, rejectTitl
   if (!result) {
     return (
       <div className="result-panel result-idle" aria-live="polite">
-        <p className="result-kicker">CONTRACT ANSWER</p>
+        <p className="result-kicker">WHAT THE CONTRACT SAYS</p>
         <p className="result-idle-text">{idleText}</p>
       </div>
     );
@@ -237,7 +239,7 @@ function ResultPanel({ result, idleText, successTitle, successDetail, rejectTitl
   if (result.ok) {
     return (
       <div className="result-panel result-pass" aria-live="polite">
-        <p className="result-kicker">CONTRACT ANSWER · SIMULATION</p>
+        <p className="result-kicker">WHAT THE CONTRACT SAYS · SIMULATION</p>
         <p className="result-big">{successTitle(result)}</p>
         <p className="result-detail">{successDetail(result)}</p>
         <code className="result-raw">
@@ -256,7 +258,9 @@ function ResultPanel({ result, idleText, successTitle, successDetail, rejectTitl
       aria-live="polite"
     >
       <p className="result-kicker">
-        {isContractRejection ? "CONTRACT ANSWER · SIMULATION" : "COULD NOT CHECK"}
+        {isContractRejection
+          ? "WHAT THE CONTRACT SAYS · SIMULATION"
+          : "COULD NOT CHECK"}
       </p>
       <p className="result-big">
         {isContractRejection
@@ -279,7 +283,7 @@ function TxBanner({ tx, kind }) {
   if (!tx || tx.kind !== kind) return null;
   const title =
     kind === "claim"
-      ? `On-chain claim confirmed · ${tx.value ? formatKusd(tx.value, 0) : "cover"} paid`
+      ? `Testnet claim confirmed · ${tx.value ? formatKusd(tx.value, 0) : "cover"} paid to the throwaway key`
       : `Cover bought on the XLM demo market${tx.value ? ` · policy #${tx.value}` : ""}`;
   return (
     <div className="tx-banner" role="status">
@@ -308,15 +312,18 @@ function VisitorClaimPanel({ claimedPayout, claimFlow }) {
         className="result-panel result-pass visitor-claim-pass"
         aria-live="polite"
       >
-        <p className="result-kicker">ON-CHAIN CLAIM · YOUR THROWAWAY KEY</p>
+        <p className="result-kicker">
+          REAL TESTNET CLAIM · YOUR THROWAWAY KEY
+        </p>
         <p className="result-big">
           PAID {formatKusd(claimedPayout.value, 0)} to your key
         </p>
         <p className="result-detail">
-          Policy #{claimedPayout.policyId}: the throwaway owner balance rose
-          from {formatKusd(claimedPayout.balanceBefore, 2)} to{" "}
-          {formatKusd(claimedPayout.balanceAfter, 2)} KUSD. You signed and sent
-          the claim yourself; the keeper never claims demo policies.
+          Policy #{claimedPayout.policyId}: the throwaway owner&apos;s balance
+          rose from {formatKusd(claimedPayout.balanceBefore, 2)} to{" "}
+          {formatKusd(claimedPayout.balanceAfter, 2)}. Your browser signed and
+          sent the claim itself; the keeper never claims demo policies. This is
+          testnet play money.
         </p>
         <p className="result-detail mono">
           owner {shortAddress(claimedPayout.owner)} · testnet only · saved in
@@ -336,8 +343,8 @@ function VisitorClaimPanel({ claimedPayout, claimFlow }) {
   if (claimFlow?.status === "none") {
     return (
       <div className="result-panel result-reject" aria-live="polite">
-        <p className="result-kicker">NO KEYED POLICY LEFT RIGHT NOW</p>
-        <p className="result-big">No ripe demo payout left to hand out.</p>
+        <p className="result-kicker">NONE LEFT TO HAND OUT RIGHT NOW</p>
+        <p className="result-big">No demo payout is ready to hand out.</p>
         <p className="result-detail">{claimFlow.message}</p>
       </div>
     );
@@ -350,8 +357,9 @@ function VisitorClaimPanel({ claimedPayout, claimFlow }) {
           {claimFlow.message || "The claim transaction did not go through."}
         </p>
         <p className="result-detail">
-          Run the read-only simulation or try again once the next demo policy
-          ripens. No real money is involved.
+          Run the read-only payout check instead, or try again once the next
+          demo policy is ready to pay. A fresh demo policy needs about 45
+          minutes of price readings. No real money is involved.
         </p>
       </div>
     );
@@ -382,7 +390,7 @@ function PayoutCard({
       <article className="action-card action-card-payout" id="payout">
         <header className="action-card-head">
           <div>
-            <p className="action-kicker">CARD 01 · RIPE DEMO POLICY</p>
+            <p className="action-kicker">CARD 01 · DEMO PAYOUT TEST</p>
             <h3>Try the payout</h3>
           </div>
           <LabelBadge label="DEMO" />
@@ -393,12 +401,12 @@ function PayoutCard({
         />
         <div className="empty-card">
           <p>
-            No ripe XLM demo policy right now. The keeper keeps{" "}
+            No XLM demo policy is ready to pay right now. The keeper keeps{" "}
             {TARGET_ACTIVE_DEMO} active demo policies so at least{" "}
-            {MIN_RIPE_DEMO} stay ripe; a replacement takes about 45 minutes to
-            season.
+            {MIN_RIPE_DEMO} are always ready; a new one needs about 45 minutes
+            of price readings first.
           </p>
-          <p className="mono">ripening…</p>
+          <p className="mono">preparing the next demo policy…</p>
         </div>
       </article>
     );
@@ -416,17 +424,19 @@ function PayoutCard({
     <article className="action-card action-card-payout" id="payout">
       <header className="action-card-head">
         <div>
-          <p className="action-kicker">CARD 01 · RIPE DEMO POLICY</p>
+          <p className="action-kicker">CARD 01 · DEMO PAYOUT TEST</p>
           <h3>Try the payout</h3>
         </div>
         <LabelBadge label="DEMO" />
       </header>
       <p className="action-sub">
-        A ripe XLM demo policy: its window is finished inside the term, and
-        every reading sits below the {floorUsd} demo floor. Press{" "}
-        <strong>Try the payout</strong> to get this policy's throwaway owner
-        key, send the claim yourself, and watch that account's KUSD balance
-        rise. Prefer not to touch a key? Run the read-only check below.
+        A demo policy that is ready to pay: its 45-minute claim window has
+        finished inside the policy&apos;s term, and every live XLM price
+        reading is below the {floorUsd} floor. Press{" "}
+        <strong>Try the payout</strong> and this browser gets the policy&apos;s
+        throwaway testnet key; you then sign and send the claim yourself and
+        watch that account&apos;s play-money balance rise. Prefer not to touch
+        a key? Run the read-only check below.
       </p>
 
       <dl className="action-metrics">
@@ -435,11 +445,11 @@ function PayoutCard({
           <dd className="mono">#{card.policyId}</dd>
         </div>
         <div>
-          <dt>Window (UTC)</dt>
+          <dt>Window checked</dt>
           <dd className="mono">{formatWindow(card.windowStart)}</dd>
         </div>
         <div>
-          <dt>Cover</dt>
+          <dt>Cover (payout)</dt>
           <dd className="mono">
             {formatKusd(card.cover, 0)} <LabelBadge label="STAND-IN" />
           </dd>
@@ -448,18 +458,18 @@ function PayoutCard({
 
       <div className="readings-wrap">
         <div className="readings-head">
-          <span className="tiny-label">10 ticks · 5 minutes apart</span>
+          <span className="tiny-label">10 readings · 5 minutes apart</span>
           <span className="readings-count mono">
             {card.found}/10 found · {card.missing} missing
           </span>
         </div>
         <ReadingsGrid
           readings={card.readings}
-          label={`Ten XLM demo readings for policy ${card.policyId}, all below the ${floorUsd} floor`}
+          label={`Ten live XLM price readings for demo policy ${card.policyId}; every recorded reading is below the ${floorUsd} floor`}
         />
         <div className="readings-summary">
           <span className="summary-ok">
-            Every found reading is below {floorUsd}
+            Every recorded reading is below {floorUsd}
           </span>
           <span className="mono">
             highest {highest === null ? "—" : formatUsd(highest, 4)}
@@ -474,10 +484,10 @@ function PayoutCard({
 
       <ResultPanel
         result={result}
-        idleText="Run the read-only payout check: ask the live contract what a claim returns. This is a simulation — no wallet, no fee, no state change. Claiming needs 8 of 10 readings, every found reading below floor."
+        idleText="Run the read-only payout check to ask the live contract what a claim would return. This is a simulation — no wallet, no fee, nothing changes on testnet. A claim pays the full cover only if at least 8 of the 10 readings exist and every recorded reading is below the floor."
         successTitle={(r) => `PAY ${formatKusd(r.value, 0)}`}
         successDetail={() =>
-          `Every found reading (${card.found}/10) is below ${floorUsd}. The contract would move the full cover to the policy owner and mark the policy Paid.`
+          `All ${card.found} of 10 recorded readings are below ${floorUsd}. The contract would pay the full cover to the policy owner and mark the policy Paid.`
         }
         rejectTitle={(r) => `REJECTED · ${r.message || r.name}`}
       />
@@ -495,7 +505,7 @@ function PayoutCard({
               ? "Payout already claimed"
               : card.keyAvailable
                 ? "Try the payout"
-                : "No keyed policy left"}
+                : "No demo payout left"}
         </button>
         <button
           type="button"
@@ -509,20 +519,20 @@ function PayoutCard({
 
       {!card.keyAvailable && !claimedPayout && (
         <p className="action-note">
-          No unclaimed keyed demo policy is left to hand out right now, so this
-          card falls back to the read-only simulation. The keeper restocks
-          demo policies; a fresh one needs about 45 minutes for its first
-          finished window.
+          No unclaimed demo policy with a throwaway key is left to hand out
+          right now, so this card shows the read-only simulation. The keeper
+          restocks demo policies; a fresh one needs about 45 minutes of price
+          readings before it is ready to pay.
         </p>
       )}
 
       <p className="action-note">
-        Try the payout hands you this XLM demo policy&apos;s throwaway testnet owner
-        key — never the admin, underwriter, keeper, or KUSD issuer key — so you
-        can send the claim and watch that account&apos;s balance rise. One claim
-        per browser visitor (recorded in this browser). Claim is permissionless
-        and pays the policy owner; the keeper never auto-claims demo policies.
-        No real money.
+        What <strong>Try the payout</strong> does: it hands this browser one
+        demo policy&apos;s throwaway testnet key — never the admin, underwriter,
+        keeper or KUSD issuer key — so you can send the claim yourself and
+        watch that account&apos;s play-money balance rise. One claim per browser
+        visitor (recorded in this browser). The keeper never claims demo
+        policies, so the payout waits for a visitor. No real money.
       </p>
     </article>
   );
@@ -534,18 +544,17 @@ function CheatCard({ card, busy, result, onCheat }) {
       <article className="action-card action-card-cheat" id="cheat">
         <header className="action-card-head">
           <div>
-            <p className="action-kicker">CARD 02 · HEALTHY REAL POLICY</p>
+            <p className="action-kicker">CARD 02 · REAL USDC REJECTION TEST</p>
             <h3>Try to cheat</h3>
           </div>
           <LabelBadge label="REAL" />
         </header>
         <div className="empty-card">
           <p>
-            No healthy USDC policy has a finished claim window yet. Real
-            markets wait 24 hours after buying, so a fresh policy needs about
-            25 hours before its first finished window. The keeper keeps USDC
-            policies open and this card fills in automatically once one
-            qualifies.
+            No real USDC policy has a finished claim window yet. Real markets
+            wait 24 hours after buying, so the first finished window comes
+            about 25 hours after purchase. The keeper keeps fresh USDC policies
+            open and this test fills in automatically once one qualifies.
           </p>
         </div>
       </article>
@@ -563,14 +572,16 @@ function CheatCard({ card, busy, result, onCheat }) {
     <article className="action-card action-card-cheat" id="cheat">
       <header className="action-card-head">
         <div>
-          <p className="action-kicker">CARD 02 · HEALTHY REAL POLICY</p>
+          <p className="action-kicker">CARD 02 · REAL USDC REJECTION TEST</p>
           <h3>Try to cheat</h3>
         </div>
         <LabelBadge label="REAL" />
       </header>
       <p className="action-sub">
-        A healthy USDC policy where the stablecoin held above its {floorUsd}{" "}
-        floor. Try to claim it anyway — the same on-chain function decides.
+        A real USDC policy whose price stayed at or above its {floorUsd} floor
+        through the whole window. A payout needs every recorded reading below
+        the floor, so a claim should be refused. Press the button to ask the
+        live contract.
       </p>
 
       <dl className="action-metrics">
@@ -579,11 +590,11 @@ function CheatCard({ card, busy, result, onCheat }) {
           <dd className="mono">#{card.policyId}</dd>
         </div>
         <div>
-          <dt>Window (UTC)</dt>
+          <dt>Window checked</dt>
           <dd className="mono">{formatWindow(card.windowStart)}</dd>
         </div>
         <div>
-          <dt>Cover</dt>
+          <dt>Cover (payout)</dt>
           <dd className="mono">
             {formatKusd(card.cover, 0)} <LabelBadge label="STAND-IN" />
           </dd>
@@ -592,18 +603,18 @@ function CheatCard({ card, busy, result, onCheat }) {
 
       <div className="readings-wrap readings-wrap-held">
         <div className="readings-head">
-          <span className="tiny-label">10 ticks · 5 minutes apart</span>
+          <span className="tiny-label">10 readings · 5 minutes apart</span>
           <span className="readings-count mono">
             {card.found}/10 found · {card.missing} missing
           </span>
         </div>
         <ReadingsGrid
           readings={card.readings}
-          label={`Ten USDC readings for policy ${card.policyId}, all at or above the ${floorUsd} floor`}
+          label={`Ten live USDC price readings for policy ${card.policyId}; every recorded reading is at or above the ${floorUsd} floor`}
         />
         <div className="readings-summary readings-summary-held">
           <span className="summary-held">
-            Every found reading is at or above {floorUsd}
+            Every recorded reading is at or above {floorUsd}
           </span>
           <span className="mono">
             lowest {lowest === null ? "—" : formatUsd(lowest, 4)}
@@ -613,7 +624,7 @@ function CheatCard({ card, busy, result, onCheat }) {
 
       <ResultPanel
         result={result}
-        idleText="Press the button to ask the live contract. This is a simulation: no wallet, no fee, no state change. Watch it refuse a perfectly real-looking policy."
+        idleText="Press the button to ask the live contract. This is a read-only simulation: no wallet, no fee, nothing changes. Watch it refuse a claim on a real USDC policy whose price stayed above its floor."
         successTitle={(r) => `UNEXPECTED · PAY ${formatKusd(r.value, 0)}`}
         successDetail={() =>
           "The contract accepted this window. Check the readings and the floor before trusting the market state."
@@ -637,9 +648,11 @@ function CheatCard({ card, busy, result, onCheat }) {
       </div>
 
       <p className="action-note">
-        Why it fails: the payout needs every found reading below the floor.
-        PriceHeld (#6) is checked before any money moves, so this policy stays
-        open and the pool is untouched.
+        Why it is refused: a window pays only if at least 8 of its 10
+        five-minute readings exist and every recorded reading is strictly below
+        the floor. One reading at or above the floor blocks the window with
+        error #6, <code>PriceHeld</code>. The check runs before any money moves,
+        so the policy stays open and the pool is untouched.
       </p>
     </article>
   );
@@ -669,39 +682,44 @@ function WalletSection({
     <section className="wallet-section" id="wallet" aria-labelledby="wallet-title">
       <div className="wallet-copy">
         <p className="eyebrow">Your turn · under 2 minutes</p>
-        <h2 id="wallet-title">A throwaway wallet, then real testnet cover.</h2>
+        <h2 id="wallet-title">Buy cover yourself with a free test wallet.</h2>
         <p className="wallet-lede">
-          One click generates a keypair in this browser, funds it with testnet
-          XLM through Friendbot, and sends 1,000 test KUSD from the public
-          faucet. No sign-up, no extension, no real funds.
+          One click creates a throwaway wallet in this browser, adds free
+          testnet XLM for fees from Friendbot, and gives it 1,000 KUSD of play
+          money from a public faucet. No sign-up, no browser extension, no real
+          funds.
         </p>
         <ol className="wallet-steps">
           <li>
             <span className="step-dot">1</span>
             <span>
-              <strong>Create.</strong> Friendbot funds network fees.
+              <strong>Create the wallet.</strong> It is generated in this
+              browser; Friendbot sends testnet XLM to cover network fees.
             </span>
           </li>
           <li>
             <span className="step-dot">2</span>
             <span>
-              <strong>Faucet.</strong> 1,000 KUSD test dollars{" "}
-              <LabelBadge label="STAND-IN" />
+              <strong>Get play money.</strong> A public faucet adds 1,000 KUSD{" "}
+              <LabelBadge label="STAND-IN" /> of play money.
             </span>
           </li>
           <li>
             <span className="step-dot">3</span>
             <span>
-              <strong>Buy cover.</strong> Pay the 10 KUSD demo fee; the pool
-              reserves 1,000 KUSD of cover.
+              <strong>Buy cover.</strong> Pay a 10 KUSD fee and the pool sets
+              aside 1,000 KUSD of cover for a possible payout.
             </span>
           </li>
         </ol>
         <p className="wallet-fine">
-          The secret stays in this tab&apos;s sessionStorage and disappears when
-          the tab closes. Testnet only. Never send real funds to this wallet.
-          Claims depend on about 21 hours of Reflector history; an unclaimed
-          payout is lost after the 6-hour deadline.
+          The wallet&apos;s secret stays in this tab&apos;s sessionStorage and
+          disappears when the tab closes. Testnet only — never send real funds.
+          Claims rely on about 21 hours of Reflector price history, and a
+          payout not claimed within 6 hours of the policy ending is lost. A
+          crash that is predicted more than a day ahead can still be bought
+          into: the 24-hour wait only delays when a real-market policy can be
+          claimed.
         </p>
       </div>
 
@@ -716,14 +734,14 @@ function WalletSection({
           <div className="wallet-empty">
             <div className="wallet-kv">
               <span>Network</span>
-              <strong>Stellar testnet</strong>
+              <strong>Stellar testnet (practice network)</strong>
             </div>
             <div className="wallet-kv">
               <span>Funding</span>
-              <strong>Friendbot · free testnet XLM</strong>
+              <strong>Friendbot · free testnet XLM for fees</strong>
             </div>
             <div className="wallet-kv">
-              <span>Test dollars</span>
+              <span>Play money</span>
               <strong>
                 1,000 KUSD faucet <LabelBadge label="STAND-IN" />
               </strong>
@@ -746,8 +764,9 @@ function WalletSection({
               </p>
             )}
             <p className="wallet-card-fine">
-              One click does both steps: Friendbot, then the KUSD faucet. The
-              secret never leaves your browser unsigned.
+              One click does both steps: free testnet XLM for fees, then 1,000
+              KUSD of play money. The wallet&apos;s secret never leaves your
+              browser unsigned.
             </p>
           </div>
         ) : (
@@ -755,7 +774,7 @@ function WalletSection({
             <div className="wallet-head">
               <div>
                 <p className="wallet-label">
-                  DEMO WALLET <LabelBadge label="STAND-IN" />
+                  TEST WALLET · PLAY MONEY <LabelBadge label="STAND-IN" />
                 </p>
                 <button
                   type="button"
@@ -778,12 +797,12 @@ function WalletSection({
             </div>
 
             <div className="wallet-balance">
-              <span className="tiny-label">KUSD balance · test dollars</span>
+              <span className="tiny-label">KUSD balance · play money</span>
               <span className="wallet-balance-num mono">
                 {hasBalance ? formatKusd(balance, 2) : "…"}
               </span>
               <span className="wallet-balance-sub mono">
-                7 decimals · faucet gives 1,000 KUSD
+                Faucet gives 1,000 KUSD
               </span>
             </div>
 
@@ -808,15 +827,16 @@ function WalletSection({
                 >
                   {busyWallet
                     ? "Funding wallet…"
-                    : "Fund with Friendbot + 1,000 KUSD faucet"}
+                    : "Fund with free testnet XLM + 1,000 KUSD"}
                 </button>
               )}
               {enoughForFee && (
                 <p className="wallet-card-fine">
                   Pays a {formatKusd(feeBase, 2)} fee ({formatBps(100)}{" "}
-                  <LabelBadge label="PLACEHOLDER" />). The pool reserves the
-                  1,000 KUSD cover. Your first claim window opens at the next
-                  five-minute tick.
+                  <LabelBadge label="PLACEHOLDER" />). The pool sets aside the
+                  1,000 KUSD cover for a possible payout. Your first claim
+                  window starts at the next five-minute reading and finishes 45
+                  minutes later.
                 </p>
               )}
             </div>
@@ -849,9 +869,10 @@ function WalletSection({
                         {formatUtcTime(p.eligibleFrom)} UTC
                       </p>
                       <p className="your-policy-meta">
-                        Term ends {formatUtcDateTime(p.endsAt)}. The keeper
-                        never auto-claims demo policies — keep the claim
-                        deadline {formatUtcTime(p.claimDeadline)} UTC in mind.
+                        Cover ends {formatUtcDateTime(p.endsAt)}. The keeper
+                        never auto-claims demo policies — claim before{" "}
+                        {formatUtcTime(p.claimDeadline)} UTC (6 hours after the
+                        cover ends) or the payout is lost.
                       </p>
                     </li>
                   ))}
@@ -1200,7 +1221,7 @@ export default function KleepApp() {
     setClaimFlow({
       status: "working",
       message:
-        "Finding a ripe XLM demo policy and handing you its throwaway owner key…",
+        "Finding a ready-to-pay demo policy and handing this browser its throwaway key…",
     });
 
     async function run(attempt, skipped) {
@@ -1219,7 +1240,7 @@ export default function KleepApp() {
           message:
             assignment.message ??
             assignment.error ??
-            "No ripe demo policy is available to claim right now.",
+            "No ready-to-pay demo policy is available to claim right now.",
         });
         // If no unclaimed keyed policy is left, show the read-only simulation
         // on whatever ripe demo card the page is showing.
@@ -1277,7 +1298,7 @@ export default function KleepApp() {
           const next = skipPolicy(policy.policyId);
           setClaimFlow({
             status: "working",
-            message: `Policy #${policy.policyId} was already claimed. Trying the next ripe demo policy…`,
+            message: `Policy #${policy.policyId} was already claimed. Trying the next ready demo policy…`,
           });
           return run(attempt + 1, next);
         }
@@ -1333,7 +1354,7 @@ export default function KleepApp() {
           const next = skipPolicy(policy.policyId);
           setClaimFlow({
             status: "working",
-            message: `Policy #${policy.policyId} was claimed first. Trying the next ripe demo policy…`,
+            message: `Policy #${policy.policyId} was claimed first. Trying the next ready demo policy…`,
           });
           return run(attempt + 1, next);
         }
@@ -1422,7 +1443,7 @@ export default function KleepApp() {
           </div>
           <div className="status-right">
             <span className="status-labels">
-              Reflector prices REAL · KUSD STAND-IN
+              Reflector prices REAL · KUSD play money STAND-IN
             </span>
             <button
               type="button"
@@ -1439,18 +1460,29 @@ export default function KleepApp() {
       <div className="container app-container">
         <section className="app-intro">
           <div className="app-intro-copy">
-            <p className="eyebrow">Live testnet demo · no real money</p>
-            <h1>Two ways to see the rules work.</h1>
+            <p className="eyebrow">
+              Stellar testnet demo · play money only
+            </p>
+            <h1>Payout cover for digital dollars, live on testnet.</h1>
             <p className="app-lede">
-              Run a payout on a ripe XLM demo policy with its throwaway owner
-              key, then try to cheat a healthy USDC policy with the same
-              on-chain function. No sign-up, no extension, no funded wallet.
+              Kleep pays the policy owner when a digital dollar (a stablecoin
+              like USDC) stays below a set price floor for a 45-minute price
+              window. Below are the live prices and two quick tests.{" "}
+              <strong>Try the payout</strong> gives your browser a
+              ready-to-pay demo policy&apos;s throwaway key so you can send a
+              real testnet claim and watch the balance rise.{" "}
+              <strong>Try to cheat</strong> asks the contract to pay a real
+              USDC policy that stayed above its floor — and watches it refuse.
+              Everything uses play money: no sign-up, no wallet, no real funds.
             </p>
           </div>
           <div className="intro-labels" aria-label="Truth labels">
             <LabelBadge label="REAL" title="Reflector prices and contract rules" />
             <LabelBadge label="DEMO" title="XLM demo market" />
-            <LabelBadge label="STAND-IN" title="KUSD test dollar and testnet accounts" />
+            <LabelBadge
+              label="STAND-IN"
+              title="KUSD play money and testnet accounts"
+            />
             <LabelBadge label="PLACEHOLDER" title="Fee rates" />
           </div>
         </section>
@@ -1481,9 +1513,9 @@ export default function KleepApp() {
           <>
             <section className="markets-section" aria-labelledby="markets-title">
               <div className="section-bar">
-                <h2 id="markets-title">Live prices vs. floors</h2>
+                <h2 id="markets-title">Live price vs. payout floor</h2>
                 <span className="section-bar-note">
-                  Polled every 15s · green marker = below floor
+                  Updates every 15s · green marker = below the floor
                 </span>
               </div>
               <div className="app-market-grid">
@@ -1495,7 +1527,7 @@ export default function KleepApp() {
 
             <section className="actions-section" aria-labelledby="actions-title">
               <div className="section-bar section-bar-wrap">
-                <h2 id="actions-title">The two tests</h2>
+                <h2 id="actions-title">Two tests: one pays, one is refused</h2>
                 <ReadingsLegend />
               </div>
               <div className="action-grid">
@@ -1519,11 +1551,11 @@ export default function KleepApp() {
               <div className="demo-pool-note">
                 <span className="pulse-dot" />
                 <span>
-                  <strong>{state.demo.ripeCount} ripe</strong> of{" "}
+                  <strong>{state.demo.ripeCount} ready to pay</strong> of{" "}
                   {state.demo.activeCount} active XLM demo policies. The keeper
-                  targets {state.demo.targetActive} active so at least{" "}
-                  {state.demo.minRipe} stay ripe, claims qualifying USDT/USDC
-                  policies, and never auto-claims demo policies.
+                  keeps {state.demo.targetActive} active so at least{" "}
+                  {state.demo.minRipe} are always ready, claims qualifying real
+                  USDT/USDC policies, and never auto-claims demo policies.
                 </span>
               </div>
             </section>
@@ -1548,26 +1580,40 @@ export default function KleepApp() {
             <section className="app-rules-recap">
               <div>
                 <p className="eyebrow">Rules in one breath</p>
-                <h2>10 ticks. 8 found. Every one below floor.</h2>
+                <h2>Ten readings. At least eight exist. Every one below the floor.</h2>
               </div>
-              <p className="app-rules-text">
-                A window is ten aligned 5-minute Reflector ticks. It must start
-                at or after <code>eligible_from</code>, end inside the policy
-                term, and be claimed within six hours of term end. Missing ticks
-                do not count as breaches. A single found reading at or above the
-                floor blocks the payout. Real USDT/USDC policies wait 24 hours
-                after buying, and their buy is rejected with{" "}
-                <code>PriceShaky</code> if any of the last ten readings is below
-                $0.995 or fewer than eight exist. Claim pays the owner; release
-                returns unclaimed cover to the pool.
-              </p>
+              <div className="app-rules-copy">
+                <p className="app-rules-text">
+                  A claim window is ten five-minute Reflector readings in a row
+                  (45 minutes). It has to start on or after the policy&apos;s
+                  eligible-from time, finish inside the policy&apos;s term,
+                  and be claimed within six hours of the term ending. Missing
+                  readings never count against you, but at least eight must
+                  exist. Every recorded reading must be strictly below the
+                  floor; one at or above blocks that window with{" "}
+                  <code>PriceHeld</code>. Real USDT/USDC policies wait 24 hours
+                  after buying, run for 8 days (24-hour wait + 7 protected
+                  days), and reject a buy with <code>PriceShaky</code> if any
+                  of the last ten readings is below $0.995 or fewer than eight
+                  exist. A claim pays the policy owner; after the deadline,{" "}
+                  <code>release</code> returns unclaimed cover to the pool.
+                </p>
+                <p className="app-rules-text">
+                  Two more things to know before buying: claims rely on roughly
+                  21 hours of Reflector price history, and a payout not claimed
+                  within 6 hours of the term ending is lost. A crash that is
+                  predicted more than a day ahead can still be bought into —
+                  the 24-hour wait only delays when a policy can be claimed,
+                  not whether you can buy cover today.
+                </p>
+              </div>
               <div className="app-rule-links">
                 <a
                   href={`${REPO_URL}/blob/main/docs/REAL_VS_MOCKED.md`}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Real vs stand-in ↗
+                  What&apos;s real vs play money ↗
                 </a>
                 <a
                   href={`${REPO_URL}/blob/main/docs/EVIDENCE.md`}
@@ -1586,7 +1632,10 @@ export default function KleepApp() {
               </div>
             </section>
 
-            <section className="contract-strip" aria-label="Contract and oracle addresses">
+            <section
+              className="contract-strip"
+              aria-label="Contract and price feed addresses"
+            >
               <div>
                 <span className="tiny-label">Kleep contract</span>
                 <a
@@ -1599,7 +1648,7 @@ export default function KleepApp() {
                 </a>
               </div>
               <div>
-                <span className="tiny-label">Reflector oracle</span>
+                <span className="tiny-label">Reflector price feed</span>
                 <a
                   className="mono"
                   href={`${EXPLORER}/contract/${ORACLE_ID}`}
@@ -1610,7 +1659,7 @@ export default function KleepApp() {
                 </a>
               </div>
               <div>
-                <span className="tiny-label">KUSD test dollar</span>
+                <span className="tiny-label">KUSD play-money token</span>
                 <a
                   className="mono"
                   href={`${EXPLORER}/contract/${KUSD_ID}`}

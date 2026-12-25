@@ -21,21 +21,21 @@ function MarketCard({ market }) {
           <h3 className="market-code">{market.code}</h3>
           <p className="market-kind">
             {market.isDemo
-              ? "XLM demo · floor above spot"
-              : "stablecoin · 24h wait · 7d term"}
+              ? "XLM demo · floor set above the real price"
+              : "Digital dollar · 24h wait · 8-day term"}
           </p>
         </div>
         <LabelBadge label={market.label} />
       </header>
       <div className="market-numbers">
         <div>
-          <span className="tiny-label">Spot</span>
+          <span className="tiny-label">Price now</span>
           <span className="market-price mono">
             {spot === null ? "—" : formatUsd(spot, 4)}
           </span>
         </div>
         <div className="market-floor-num">
-          <span className="tiny-label">Floor</span>
+          <span className="tiny-label">Payout floor</span>
           <span className="mono">
             {formatUsd(priceFromRaw(market.floor), 2)}
           </span>
@@ -88,8 +88,8 @@ export default function LiveMarkets() {
     <div className="live-markets">
       <div className="live-head">
         <div>
-          <p className="eyebrow">Live from Reflector</p>
-          <h2>Spot vs. floor, right now.</h2>
+          <p className="eyebrow">Live price feed · Reflector</p>
+          <h2>Today&apos;s price vs. the payout floor.</h2>
         </div>
         <div className="live-meta">
           <span className="live-pill">
@@ -121,9 +121,11 @@ export default function LiveMarkets() {
         )}
       </div>
       <p className="live-footnote">
-        Live Reflector prices <LabelBadge label="REAL" /> on Stellar testnet.
-        Floors are fixed in each market at creation. The XLM <LabelBadge label="DEMO" />{" "}
-        floor sits far above spot on purpose.
+        Prices are live Reflector readings on Stellar testnet{" "}
+        <LabelBadge label="REAL" />. Each payout floor is fixed when its market
+        is created and can never be changed. The XLM{" "}
+        <LabelBadge label="DEMO" /> floor sits far above its real price on
+        purpose, so the demo can show a payout.
       </p>
     </div>
   );

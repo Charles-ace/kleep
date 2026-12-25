@@ -5,7 +5,7 @@ import KleepApp from "@/components/KleepApp";
 export const metadata = {
   title: "Live demo",
   description:
-    "Run a real XLM demo payout, try to cheat a healthy USDC policy, and create a one-click testnet wallet.",
+    "Payout cover for digital dollars, live on Stellar testnet. Try a real testnet payout with a throwaway key, ask the contract to pay a real USDC policy that stayed above its floor and watch it refuse, or open a free test wallet. Play money only.",
 };
 
 export default function AppPage() {

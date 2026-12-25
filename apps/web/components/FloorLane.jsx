@@ -13,7 +13,7 @@ export default function FloorLane({ floorRaw, priceRaw, caption = true }) {
   if (spot === null || !Number.isFinite(spot) || !Number.isFinite(floor)) {
     return (
       <div className="floor-lane floor-lane-empty" role="status">
-        Waiting for the next Reflector tick…
+        Waiting for the next Reflector price…
       </div>
     );
   }
@@ -29,7 +29,7 @@ export default function FloorLane({ floorRaw, priceRaw, caption = true }) {
     <div
       className={`floor-lane ${below ? "is-below" : "is-held"}`}
       role="img"
-      aria-label={`Spot ${formatUsd(spot, 4)} versus floor ${formatUsd(floor, 4)}. ${stateText}.`}
+      aria-label={`Price now ${formatUsd(spot, 4)} versus payout floor ${formatUsd(floor, 4)}. ${stateText}.`}
     >
       <div className="lane-track" aria-hidden="true">
         <span className="lane-rail" />

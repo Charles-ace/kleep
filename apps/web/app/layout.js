@@ -27,11 +27,11 @@ const mono = JetBrains_Mono({
 
 export const metadata = {
   title: {
-    default: "Kleep — Sleep through the depeg",
+    default: "Kleep — payout cover for digital dollars",
     template: "%s · Kleep",
   },
   description:
-    "Parametric downside cover for stablecoins on Stellar testnet. If Reflector prints below your floor for 8 of 10 five-minute ticks, the contract pays.",
+    "A live demo of payout cover for digital dollars (stablecoins) on Stellar testnet. If a digital dollar like USDC stays below its floor for a 45-minute window, the contract pays the policy owner the full cover. Play money only.",
   applicationName: "Kleep",
 };
 

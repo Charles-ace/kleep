@@ -2,15 +2,18 @@ import { formatUsd, formatUtcTime } from "@/lib/format.js";
 
 export function ReadingsLegend() {
   return (
-    <div className="readings-legend" aria-hidden="true">
+    <div className="readings-legend" aria-label="Reading marker legend">
       <span>
-        <i className="legend-dot legend-below" /> below floor (counts)
+        <i className="legend-dot legend-below" aria-hidden="true" /> below
+        floor (counts toward payout)
       </span>
       <span>
-        <i className="legend-dot legend-held" /> at / above floor (blocks)
+        <i className="legend-dot legend-held" aria-hidden="true" /> at or above
+        floor (blocks payout)
       </span>
       <span>
-        <i className="legend-dot legend-missing" /> missing
+        <i className="legend-dot legend-missing" aria-hidden="true" /> missing
+        (ignored)
       </span>
     </div>
   );
@@ -22,7 +25,7 @@ export default function ReadingsGrid({ readings, label }) {
       className="readings"
       aria-label={
         label ??
-        "Ten five-minute Reflector readings. Times are in UTC."
+        "Ten five-minute price readings from Reflector. Times are in UTC."
       }
     >
       {readings.map((r) => {

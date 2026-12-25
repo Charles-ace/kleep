@@ -28,7 +28,7 @@ try {
         ok: false,
         reason: "no-key",
         message:
-          "No unclaimed ripe demo policy is left right now. The keeper is restocking; the read-only simulation is shown until a fresh policy ripens.",
+          "No unclaimed demo policy with a throwaway key is left right now. The keeper is restocking; the read-only check is shown until a fresh policy is ready to pay.",
         ripeCount: 1,
         availableKeyableCount: 0,
       }),

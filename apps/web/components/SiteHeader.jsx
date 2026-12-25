@@ -12,14 +12,14 @@ export default function SiteHeader({ app = false }) {
               <Link href="/">Home</Link>
               <Link href="/#live">Live prices</Link>
               <Link href="/#rules">The rules</Link>
-              <Link href="/#real">Truth labels</Link>
+              <Link href="/#real">What&apos;s real</Link>
             </>
           ) : (
             <>
               <a href="#live">Live prices</a>
               <a href="#try">Try it</a>
               <a href="#rules">The rules</a>
-              <a href="#real">Truth labels</a>
+              <a href="#real">What&apos;s real</a>
             </>
           )}
         </nav>

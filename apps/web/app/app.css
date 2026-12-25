@@ -882,6 +882,11 @@
   color: var(--chartreuse);
 }
 
+.app-rules-copy {
+  display: grid;
+  gap: 10px;
+}
+
 .app-rules-text {
   font-size: 0.9rem;
   line-height: 1.65;

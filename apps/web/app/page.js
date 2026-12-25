@@ -10,15 +10,15 @@ const PAYOUT_TX =
   "762ca176f072f076a3545baa4a5bed5285b0caec9a5dabe2f8788e36c364f992";
 
 export const metadata = {
-  title: "Kleep — Sleep through the depeg",
+  title: "Kleep — payout cover for digital dollars",
   description:
-    "Parametric downside cover for stablecoins on Stellar testnet. If Reflector prints below your floor for 8 of 10 five-minute ticks, the contract pays. Try the payout with a throwaway testnet key and no wallet setup.",
+    "A live demo of payout cover for digital dollars (stablecoins) on Stellar testnet. If a digital dollar like USDC stays below its floor for a 45-minute window, the contract pays the policy owner the full cover. Play money only.",
 };
 
 const TRUTH_LABELS = [
   ["REAL", "Reflector prices"],
   ["REAL", "Contract & testnet payouts"],
-  ["STAND-IN", "KUSD test dollar"],
+  ["STAND-IN", "KUSD play-money dollar"],
   ["STAND-IN", "Keeper & underwriter"],
   ["DEMO", "XLM demo market"],
   ["PLACEHOLDER", "Fee rates"],
@@ -35,33 +35,39 @@ export default function LandingPage() {
             <div className="hero-copy">
               <p className="eyebrow-pill">
                 <span className="pulse-dot" />
-                Stellar testnet · live contract · no real money
+                Stellar testnet demo · play money only
               </p>
               <h1>
-                Sleep through
-                <br />
-                the <span className="hl">depeg.</span>
+                Get paid if a digital dollar{" "}
+                <span className="hl">breaks</span> its floor.
               </h1>
               <p className="hero-lede">
-                <strong>Downside cover for stablecoins.</strong> If Reflector
-                prints below your floor for 8 of 10 five-minute ticks, the
-                contract pays the full cover. If the floor holds, the premium is
-                gone.
+                <strong>
+                  Kleep is payout cover for digital dollars.
+                </strong>{" "}
+                A digital dollar (also called a stablecoin, like USDC) is meant
+                to stay worth $1. Each market sets a floor price: $0.98 for
+                USDC and USDT. Pay a small fee; if every five-minute price
+                reading in a 45-minute window is below that floor (at least 8
+                readings must exist), the contract pays the policy owner the
+                full cover. If the floor holds, the fee is gone. No real money
+                — this is a live testnet demo you can try without a wallet.
               </p>
               <div className="hero-ctas">
                 <Link className="btn btn-primary btn-lg" href="/app#payout">
                   Try the payout <span aria-hidden="true">→</span>
                 </Link>
                 <a className="btn btn-outline btn-lg" href="#live">
-                  See live floors
+                  See live prices &amp; floors
                 </a>
               </div>
               <p className="hero-cta-note">
-                No sign-up · no wallet setup · you get a throwaway testnet key
+                No sign-up · no crypto wallet needed · the demo hands your
+                browser a throwaway testnet key
               </p>
               <p className="hero-facts mono">
-                <strong>21/21</strong> tests pass · <strong>0</strong> mock
-                prices · live testnet payout
+                <strong>21/21</strong> contract tests pass · <strong>0</strong>{" "}
+                mock prices · a real testnet payout is already confirmed
               </p>
             </div>
 
@@ -70,11 +76,11 @@ export default function LandingPage() {
                 <div className="specimen-back" aria-hidden="true" />
                 <article
                   className="policy-ticket specimen payout-receipt"
-                  aria-label="Real testnet payout receipt: XLM demo policy 14 paid 1,000 KUSD"
+                  aria-label="Real testnet payout receipt: XLM demo policy 14 paid 1,000 test dollars to its owner"
                 >
                   <header className="ticket-top">
                     <span className="ticket-kicker">
-                      LIVE TESTNET PAYOUT
+                      REAL TESTNET PAYOUT
                     </span>
                     <span className="receipt-badges">
                       <LabelBadge label="DEMO" />
@@ -86,11 +92,13 @@ export default function LandingPage() {
                       <div className="ticket-asset">
                         <span className="ticket-symbol">XLM</span>
                         <span className="ticket-state">
-                          policy #14 · 10/10 ticks below floor
+                          demo policy #14 · 10 of 10 readings below floor
                         </span>
                       </div>
                       <div className="ticket-floor">
-                        <span className="tiny-label">Paid to policy owner</span>
+                        <span className="tiny-label">
+                          Paid to the policy owner
+                        </span>
                         <span className="ticket-big mono">
                           1,000{" "}
                           <span className="receipt-unit">
@@ -112,7 +120,7 @@ export default function LandingPage() {
                       </dd>
                     </div>
                     <div>
-                      <dt>Highest found tick</dt>
+                      <dt>Highest reading</dt>
                       <dd>$0.11695 · below floor</dd>
                     </div>
                   </dl>
@@ -133,6 +141,62 @@ export default function LandingPage() {
           </div>
         </section>
 
+        {/* Plain-English explainer */}
+        <section className="plain-section" aria-labelledby="plain-title">
+          <div className="container">
+            <div className="plain-card">
+              <div className="plain-head">
+                <p className="eyebrow">New here? Start with this</p>
+                <h2 id="plain-title">What Kleep is, in plain English.</h2>
+                <p className="plain-lede">
+                  Kleep is a working demo of payout cover for digital dollars.
+                  It runs on Stellar&apos;s test network with play money, so
+                  you can try the whole thing without risk and without a
+                  crypto wallet.
+                </p>
+              </div>
+              <ol className="plain-steps">
+                <li>
+                  <span className="plain-no mono">01</span>
+                  <h3>A digital dollar should stay worth $1</h3>
+                  <p>
+                    Digital dollars — also called stablecoins, like USDC and
+                    USDT — are digital tokens meant to always be worth $1.
+                    Sometimes their price slips below $1.
+                  </p>
+                </li>
+                <li>
+                  <span className="plain-no mono">02</span>
+                  <h3>Each market sets a floor price</h3>
+                  <p>
+                    The floor is the line that triggers a payout: $0.98 for
+                    USDC and USDT, and $0.50 for the XLM demo market. You pay
+                    a small fee upfront for cover: in the test wallet, 10 KUSD
+                    of play money buys 1,000 KUSD of cover.
+                  </p>
+                </li>
+                <li>
+                  <span className="plain-no mono">03</span>
+                  <h3>Ten readings decide the payout</h3>
+                  <p>
+                    Reflector, Stellar&apos;s price service, records a price
+                    every five minutes. If at least 8 of the 10 readings in a
+                    45-minute window exist and every one is below the floor,
+                    the contract pays the policy owner the full cover. One
+                    reading at or above the floor blocks that window.
+                  </p>
+                </li>
+              </ol>
+              <p className="plain-foot">
+                <LabelBadge label="STAND-IN" /> KUSD is the play-money dollar
+                used here; it has no cash value.{" "}
+                <LabelBadge label="REAL" /> The prices and payouts are real
+                transactions on Stellar testnet — they just move play money.
+              </p>
+            </div>
+          </div>
+        </section>
+
         {/* Live strip */}
         <section className="section live-section" id="live">
           <div className="container">
@@ -145,14 +209,15 @@ export default function LandingPage() {
           <div className="container">
             <div className="section-head section-head-row">
               <div>
-                <p className="eyebrow">60-second proof</p>
-                <h2>Do both sides of the contract.</h2>
+                <p className="eyebrow">Two 60-second tests</p>
+                <h2>See the contract pay — and say no.</h2>
               </div>
               <p className="section-lede">
-                No sign-up, no wallet setup. The payout test hands you a
-                throwaway testnet key so you can send a real claim yourself and
-                watch that key&apos;s balance rise; the cheat test is a free
-                simulation on real Reflector prices.
+                No sign-up and no crypto wallet. The payout test gives your
+                browser a throwaway testnet key for a demo policy that is
+                ready to pay, so you can send the claim yourself and watch the
+                balance rise. The cheat test is a free what-if on a real USDC
+                policy that stayed above its floor.
               </p>
             </div>
 
@@ -170,9 +235,11 @@ export default function LandingPage() {
                 </div>
                 <h3>Try the payout</h3>
                 <p>
-                  Ten live XLM ticks, every one below the $0.50 demo floor. Get
-                  the ripe policy&apos;s throwaway owner key, send the claim
-                  yourself, and watch that account&apos;s KUSD balance rise.
+                  A demo XLM policy that is ready to pay: ten live price
+                  readings, all below its $0.50 floor. Take its throwaway
+                  testnet key, send the claim yourself, and watch that
+                  account&apos;s play-money balance rise from 990 to 1,990
+                  KUSD.
                 </p>
                 <Link className="btn btn-primary btn-lg try-btn" href="/app#payout">
                   Try the payout <span aria-hidden="true">→</span>
@@ -192,8 +259,9 @@ export default function LandingPage() {
                 </div>
                 <h3>Try to cheat</h3>
                 <p>
-                  A real USDC policy that held above its $0.98 floor. Ask the
-                  contract to pay anyway and watch it refuse.
+                  A real USDC policy whose price stayed at or above its $0.98
+                  floor. Ask the contract to pay anyway — it refuses with
+                  error #6, <code>PriceHeld</code>, and nothing moves.
                 </p>
                 <Link className="btn btn-cheat btn-lg try-btn" href="/app#cheat">
                   Try to cheat <span aria-hidden="true">→</span>
@@ -204,7 +272,7 @@ export default function LandingPage() {
             <p className="try-after">
               Want to buy cover yourself?{" "}
               <Link className="text-link" href="/app#wallet">
-                Get the one-click demo wallet <span aria-hidden="true">→</span>
+                Get the one-click test wallet <span aria-hidden="true">→</span>
               </Link>
             </p>
           </div>
@@ -215,42 +283,51 @@ export default function LandingPage() {
           <div className="container">
             <div className="section-head section-head-light">
               <p className="eyebrow eyebrow-light">The short version</p>
-              <h2>The rules are the product.</h2>
+              <h2>The payout rules, in plain English.</h2>
               <p className="section-lede">
-                No upgrades. No admin setter for the oracle. No way to move
-                reserved money. Eleven named errors, 21/21 tests passing.
+                No upgrades. No back door to the price feed. No admin way to
+                touch money reserved for payouts. Eleven named errors, 21/21
+                contract tests passing.
               </p>
             </div>
 
             <div className="brief-grid">
               <ul className="brief-list">
                 <li>
-                  <strong>8 of 10 ticks below floor</strong> pays the full
-                  cover, once. One tick at or above floor blocks the window
-                  with <code>PriceHeld</code>.
+                  <strong>Every recorded reading must be below the floor.</strong>{" "}
+                  A payout window is ten readings, five minutes apart (45
+                  minutes). At least 8 must exist, and if any reading is at or
+                  above the floor the window is blocked with{" "}
+                  <code>PriceHeld</code>. A claim pays the full cover once.
                 </li>
                 <li>
-                  <strong>At least 8 readings must exist.</strong> Missing ticks
-                  never count as breaches.
+                  <strong>Missing readings never count against a payout.</strong>{" "}
+                  They simply do not count toward the eight required.
                 </li>
                 <li>
-                  <strong>Claim within 6 hours of term end.</strong> After that
-                  the payout is lost and its cover returns to the pool.
+                  <strong>Claim within 6 hours of the policy ending.</strong>{" "}
+                  After that the payout is lost and its reserved cover returns
+                  to the pool.
                 </li>
                 <li>
-                  <strong>Real markets wait 24 hours</strong> after buying and
-                  reject a buy if any of the last 10 ticks is below $0.995. The
-                  XLM demo waits one tick.
+                  <strong>Real markets wait 24 hours after buying</strong> and
+                  reject a purchase if any of the last ten readings is below
+                  $0.995. The XLM demo waits for the next reading. Real
+                  USDT/USDC cover runs 8 days: a 24-hour wait plus 7 protected
+                  days.
                 </li>
               </ul>
 
               <aside className="rules-note">
                 <span className="mono">BEFORE YOU BUY</span>
                 <p>
-                  Claims depend on roughly 21 hours of Reflector price history,
+                  Claims rely on roughly 21 hours of Reflector price history,
                   and a payout not claimed before the 6-hour deadline is lost.
-                  Real USDT/USDC markets use the same ten-tick rule over an
-                  8-day term (24-hour wait + 7 days protected).
+                  Real USDT/USDC markets use the same ten-reading rule over an
+                  8-day term (24-hour wait + 7 protected days). A crash that is
+                  predicted more than a day ahead can still be bought into:
+                  the 24-hour wait only delays when a policy can be claimed,
+                  not whether you can buy cover today.
                 </p>
                 <div className="rules-links">
                   <a
@@ -292,6 +369,13 @@ export default function LandingPage() {
                   </li>
                 ))}
               </ul>
+              <p className="truth-plain">
+                In short: the prices and payouts are real Stellar testnet
+                activity, but everything uses play money. KUSD is a test
+                dollar, the keeper and underwriter are our testnet accounts,
+                the XLM market is a deliberately rigged demo for showing a
+                payout, and fee rates are placeholders.
+              </p>
               <p className="truth-demo">
                 <strong>DEMO:</strong> <code>is_demo = true</code> immutable
                 flag sets floor above spot and skips the buy-time{" "}
@@ -306,8 +390,8 @@ export default function LandingPage() {
 
       <div className="mobile-cta" aria-label="Try Kleep">
         <span className="mobile-cta-copy">
-          <strong>No sign-up · throwaway key</strong>
-          <span>60-second payout test</span>
+          <strong>No sign-up or wallet needed</strong>
+          <span>See a real testnet payout</span>
         </span>
         <Link className="btn btn-primary" href="/app#payout">
           Try the payout <span aria-hidden="true">→</span>
