@@ -1,0 +1,83 @@
+{
+  "contract": "CANV4QUPT7NPYXIK6I22ERKLJNP4AVMTUWWI2MZSE6ZIFRPMHC6SYVL6",
+  "network": "Stellar testnet",
+  "keeper": "GBOJ622QUVXJUPOUZLUYXUZUBFS66EZAJ6EF7ZW7QJVOTQ5L5EZ2CT6L",
+  "policyId": 1,
+  "windowStart": 1798190400,
+  "method": "claim",
+  "args": [
+    {
+      "u32": 1
+    },
+    {
+      "u64": "1798190400"
+    }
+  ],
+  "txHash": "be98854a660376f8bbf6410ab7998247bf136249d5b9e259dabd145c607ad0d3",
+  "status": "FAILED",
+  "ledger": 6433969,
+  "createdAt": "1798193504",
+  "sendResult": {
+    "status": "PENDING",
+    "hash": "be98854a660376f8bbf6410ab7998247bf136249d5b9e259dabd145c607ad0d3",
+    "latestLedger": 6433967,
+    "latestLedgerCloseTime": "1798193494"
+  },
+  "currentTimeAtSend": "1798193494",
+  "envelopeFee": 1027320,
+  "feeCharged": "5603",
+  "result": {
+    "tx_failed": [
+      {
+        "op_inner": {
+          "invoke_host_function": "trapped"
+        }
+      }
+    ]
+  },
+  "errorContract": [
+    {
+      "topics": [
+        {
+          "symbol": "error"
+        },
+        {
+          "error": {
+            "contract": 6
+          }
+        }
+      ],
+      "data": {
+        "string": "escalating Ok(ScErrorType::Contract) frame-exit to Err"
+      }
+    },
+    {
+      "topics": [
+        {
+          "symbol": "host_fn_failed"
+        },
+        {
+          "error": {
+            "contract": 6
+          }
+        }
+      ],
+      "data": "void"
+    }
+  ],
+  "priceReadingsReturned": [
+    "99968735340549",
+    "99970200730723",
+    "99970517990079",
+    "99969852126312",
+    "99970268908155",
+    "99969641566072",
+    "99969733730880",
+    "99969891543253",
+    "99969967780562",
+    "99970197171984"
+  ],
+  "diagnosticEventCount": 42,
+  "explorerUrl": "https://stellar.expert/explorer/testnet/tx/be98854a660376f8bbf6410ab7998247bf136249d5b9e259dabd145c607ad0d3",
+  "note": "Real on-chain failed claim: preview_claim(policy 1, window 1798190400) supplied the read-only footprint, then a claim(1, 1798190400) tx was signed by the keeper and submitted; testnet included it and it trapped with contract error #6 (PriceHeld). No policy, pool or token state changed."
+}

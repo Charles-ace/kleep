@@ -1,0 +1,20 @@
+MARKETS [{"id":1,"code":"USDT","label":"REAL","spot":"99930643888863","spotTimestamp":1798193400,"floor":"98000000000000","waitingSeconds":86400,"termSeconds":691200},{"id":2,"code":"USDC","label":"REAL","spot":"99970100050716","spotTimestamp":1798193400,"floor":"98000000000000","waitingSeconds":86400,"termSeconds":691200},{"id":3,"code":"XLM","label":"DEMO","spot":"12059845072161","spotTimestamp":1798193400,"floor":"50000000000000","waitingSeconds":0,"termSeconds":86400}]
+DEMO {"active":15,"ripe":15,"payoutPolicyId":3}
+CHEAT_POLICY_ID 1
+PRICES_MS 1657 STATE_MS 5315
+LIVE [{"code":"USDT","price":"99930643888863","timestamp":1798193400},{"code":"USDC","price":"99970100050716","timestamp":1798193400},{"code":"XLM","price":"12059845072161","timestamp":1798193400}]
+PAYOUT_SIM {"ok":true,"value":"10000000000"}
+CHEAT_SIM {"ok":false,"code":6,"name":"PriceHeld","message":"PriceHeld (#6)","raw":"HostError: Error(Contract, #6)"}
+checked_at: 2026-12-25 10:14:34 UTC
+server: http://localhost:3100
+cheat_policy_id: 1
+cheat_status: Open
+cheat_healthy: True
+cheat_found: 10
+cheat_window_start: 1798190700
+usdc_free: 498020000000
+usdc_reserved: 2000000000
+demo_active: 15
+demo_ripe: 15
+demo_keyable: 14
+demo_available: 14

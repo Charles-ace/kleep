@@ -22,7 +22,7 @@ Built for **Stellar Hacks: Full Orbit** (DoraHacks). Stellar **testnet only** �
 
 </div>
 
-> **Demo video note:** the linked 87-second recording is the earlier **v1** run (1-hour real wait, before `PriceShaky`). A **v3** re-record is **NOT DONE** yet; the first v3 per-visitor payout is confirmed (policy #14, tx `762ca176…64f992`), and the recording is planned after the healthy USDC rejection and live v3 repoint. See [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
+> **Demo video note:** the linked 87-second recording is the earlier **v1** run (1-hour real wait, before `PriceShaky`). A **v3** re-record is **NOT DONE** yet. On v3 both the first per-visitor payout (policy #14, tx `762ca176…64f992`) and the first healthy USDC rejection (policy #1, tx `be98854a…0ad0d3`, `PriceHeld` #6, ledger `6433969`) are confirmed, and the live app and keeper are repointed to v3. See [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 
 **Contents** · [The problem](#the-problem) · [How it works](#how-it-works) · [The three markets](#the-three-markets) · [Truth labels](#truth-labels) · [Try it in two minutes](#try-it-in-two-minutes) · [On-chain records](#on-chain-records) · [The keeper](#the-keeper) · [Architecture](#architecture) · [Run it locally](#run-it-locally) · [Repo layout](#repo-layout) · [Limits](#status-and-unfinished-scope) · [Submission draft](docs/SUBMISSION.md)
 
@@ -172,7 +172,7 @@ Everything is on **Stellar testnet**.
 | Keeper account | `GBOJ622QUVXJUPOUZLUYXUZUBFS66EZAJ6EF7ZW7QJVOTQ5L5EZ2CT6L` | [stellar.expert](https://stellar.expert/explorer/testnet/account/GBOJ622QUVXJUPOUZLUYXUZUBFS66EZAJ6EF7ZW7QJVOTQ5L5EZ2CT6L) |
 | Underwriter / admin account | `GB75HNXC57UBX24RKXPPLSL6N5MKATPIHEOFA562E47AVQRQG5HEHP7A` | [stellar.expert](https://stellar.expert/explorer/testnet/account/GB75HNXC57UBX24RKXPPLSL6N5MKATPIHEOFA562E47AVQRQG5HEHP7A) |
 
-Recorded evidence in [`docs/EVIDENCE.md`](docs/EVIDENCE.md): v3 deploy tx `b563fcc006b3de850ed9ca9696931e8021f6bd13b7cf2bbe583c94655320505f` reusing the verified v2 WASM SHA-256 `845356f6b37b7e6057efc4b164283ff1eedbc31e03ee579465164035c201383a`; v3 markets 1–3 with waiting times `86400` / `86400` / `0` and cover lengths `691200` / `691200` / `86400`; two healthy USDC policies (#1 `2a152abd…1cdf0e`, #2 `3da26732…4896f3`) bought before demo seeding; 16 XLM demo policies (#3–#18) owned by derived throwaway keys (first buy `72c04697…ca21ba`, last `cb08df9c…a21453`); v3 first per-visitor payout `762ca176f072f076a3545baa4a5bed5285b0caec9a5dabe2f8788e36c364f992` (policy #14, throwaway owner `GBPSIFGF…QIQWL`, balance 990 → 1,990 KUSD, 10/10 ticks below `$0.50`, highest `$0.11695`, ledger `6416627`); v3 `PriceHeld` rejection `[V3_REJECTION]`; plus the historical v2 payout `ff00c97fca85ab6175ef7c08e10f4b6d5973c068bc1281dfa7670c691d0f6492` (v2 contract, labelled v2) and the 21/21 test output.
+Recorded evidence in [`docs/EVIDENCE.md`](docs/EVIDENCE.md): v3 deploy tx `b563fcc006b3de850ed9ca9696931e8021f6bd13b7cf2bbe583c94655320505f` reusing the verified v2 WASM SHA-256 `845356f6b37b7e6057efc4b164283ff1eedbc31e03ee579465164035c201383a`; v3 markets 1–3 with waiting times `86400` / `86400` / `0` and cover lengths `691200` / `691200` / `86400`; two healthy USDC policies (#1 `2a152abd…1cdf0e`, #2 `3da26732…4896f3`) bought before demo seeding; 16 XLM demo policies (#3–#18) owned by derived throwaway keys (first buy `72c04697…ca21ba`, last `cb08df9c…a21453`); v3 first per-visitor payout `762ca176f072f076a3545baa4a5bed5285b0caec9a5dabe2f8788e36c364f992` (policy #14, throwaway owner `GBPSIFGF…QIQWL`, balance 990 → 1,990 KUSD, 10/10 ticks below `$0.50`, highest `$0.11695`, ledger `6416627`); v3 healthy USDC `PriceHeld` rejection tx `be98854a660376f8bbf6410ab7998247bf136249d5b9e259dabd145c607ad0d3` (policy #1, window `1798190400`, 10/10 readings `$0.999687`–`$0.999705` at or above the `$0.98` floor, contract error `#6`, RPC status `FAILED`, ledger `6433969`, fee charged `5,603` stroops, no state change; [`evidence/v3-rejection-tx.json`](evidence/v3-rejection-tx.json)); plus the historical v2 payout `ff00c97fca85ab6175ef7c08e10f4b6d5973c068bc1281dfa7670c691d0f6492` (v2 contract, labelled v2) and the 21/21 test output.
 
 The Kleep constructor stores admin, token and oracle once. There are **no setters, no upgrade path, and no admin function that changes the oracle or moves reserved money**. `withdraw` rejects anything that would dip into reserved cover.
 
@@ -297,8 +297,12 @@ evidence/
   keeper-seed-v2.jsonl         raw v2 keeper seeding log
   keeper-seed-v3.jsonl         raw v3 keeper seeding log (2 USDC first, then 16 derived-key demo policies)
   keeper-clean-run-v3.jsonl    clean v3 keeper pass after seeding (no demo claim)
+  v3-rejection-tx.json         raw summary: real failed v3 claim tx (policy #1, PriceHeld #6, ledger 6433969)
+  v3-rejection-local.log       live backend + state check after the healthy USDC window
   v3-visitor-payout-local.log  raw browser run: real per-visitor claim of policy #14 (first v3 payout)
   v3-payout-fallback-local.log raw browser run: none-left message + read-only simulation fallback
+  v3-visitor-payout-copy2.log  raw browser run after plain-English copy: real per-visitor claim of policy #15
+  v3-wallet-check-copy2.log    raw browser run after plain-English copy: demo wallet + XLM demo buy (policy #19)
 .github/workflows/        keeper workflow (every 10 minutes)
 AGENTS.md                 notes for agents working on this repo
 LICENSE                   MIT
@@ -306,7 +310,7 @@ LICENSE                   MIT
 
 ## Status and unfinished scope
 
-In progress on Stellar testnet: v3 contract deployed from the same verified WASM with USDT/USDC `waiting_time = 86400` and `cover_length = 691200` (8 days = 24h wait + 7 protected days); three markets seeded; 2 healthy USDC policies seeded first and 16 XLM demo policies owned by derived throwaway keys; local v3 keeper passes clean; **first real v3 per-visitor payout confirmed** (policy #14, tx `762ca176…64f992`, throwaway owner balance 990 → 1,990 KUSD, ledger `6416627`); 15 ripe/keyable demo policies remain; landing, workspace, payout simulation, per-visitor claim and none-left fallback checks passed on the local rebuild. Pending confirmation before live repoint: first v3 healthy USDC `PriceHeld` rejection (window finishes ~09:55 UTC Dec 25); the v2 app/keeper stay live until then. Historical v2 and v1 evidence is kept, labelled by version.
+Active on Stellar testnet: v3 contract deployed from the same verified WASM with USDT/USDC `waiting_time = 86400` and `cover_length = 691200` (8 days = 24h wait + 7 protected days); three markets seeded; 2 healthy USDC policies seeded first and 16 XLM demo policies owned by derived throwaway keys; v3 keeper passes clean; **first real v3 per-visitor payout confirmed** (policy #14, tx `762ca176…64f992`, throwaway owner balance 990 → 1,990 KUSD, ledger `6416627`); **first v3 healthy USDC `PriceHeld` rejection confirmed** (policy #1, tx `be98854a…0ad0d3`, 10/10 readings `$0.999687`–`$0.999705` vs the `$0.98` floor, contract error `#6`, RPC status `FAILED`, ledger `6433969`, no state change). After both were confirmed, the live Vercel app and GitHub Actions keeper were repointed to v3 on 2026-12-25. 14 ripe/keyable demo policies remain after the local checks; landing, workspace, payout simulation, per-visitor claim, none-left fallback and demo-wallet checks passed on the local rebuild. Historical v2 and v1 evidence is kept, labelled by version.
 
 Not done / known limits:
 
