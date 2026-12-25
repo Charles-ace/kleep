@@ -1,0 +1,12 @@
+GitHub Actions run 51769867973 (workflow_dispatch, workflow keeper.yml, repo Charles-ace/kleep)
+head_sha 49975ef7d525c984d2ab4509418888914b5d0312
+created_at 2026-12-25T10:22:48Z; completed_at 2026-12-25T10:24:05Z; conclusion success
+secrets passed as masked env vars KEEPER_SECRET and DEMO_KEY_MASTER
+event_log:
+{"ts":"2026-12-25T10:23:09.845Z","event":"run_start","ledger":6434105,"now":1798194184,"policies":20,"keeper":"GBOJ622QUVXJUPOUZLUYXUZUBFS66EZAJ6EF7ZW7QJVOTQ5L5EZ2CT6L"}
+{"ts":"2026-12-25T10:23:14.490Z","event":"demo_status","active":13,"ripe":13,"other_active":2,"target":16,"min_ripe":5}
+{"ts":"2026-12-25T10:23:31.701Z","event":"buy_demo","market_id":3,"cover":"10000000000","policy_count":21,"policy_id":21,"expected_id":21,"owner":"GCFNOGI3AJCW6F6SPVQ2GVJLWRIJC4AY3OPF6FZKO47BMKS5L26HZ7QZ","owner_matches_policy":true,"tx":"8b31153a744eeb7cc5a6bfb2435f3fe45c2df32a0b7f173b2e531929b4528e1f"}
+{"ts":"2026-12-25T10:23:46.677Z","event":"buy_demo","market_id":3,"cover":"10000000000","policy_count":22,"policy_id":22,"expected_id":22,"owner":"GABJMMCGFZN7UPZFTDZRT4FWG32O7BVES2GWHXKK7YQFOBOVHNYF2I3F","owner_matches_policy":true,"tx":"64de9fa4c825bdfdecf40475ba10d0f107b0aa3bbded19a06ffd6d9acae4f33c"}
+{"ts":"2026-12-25T10:24:01.663Z","event":"buy_demo","market_id":3,"cover":"10000000000","policy_count":23,"policy_id":23,"expected_id":23,"owner":"GAI5ASZHPDIO3C6V424UIAMTH5KWNIWFX7JW7XNHZXJGMFNJ2DDRJKF4","owner_matches_policy":true,"tx":"ab2b6826e6d18806f992651c275b9b5df92b6b02a0679a6ca114ed40153d75df"}
+{"ts":"2026-12-25T10:24:01.663Z","event":"real_cheat_status","fresh":2,"target":2,"fresh_window_s":129600}
+{"ts":"2026-12-25T10:24:01.663Z","event":"run_done"}

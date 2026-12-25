@@ -10,7 +10,7 @@ Status: prepared, NOT SUBMITTED (waiting for user login + pre-submission sign-of
 - **Tagline:** Parametric downside cover for stablecoins, on Stellar testnet.
 - **Repository:** https://github.com/Charles-ace/kleep
 - **Live app:** https://kleep-six.vercel.app
-- **Demo video:** v3 re-record **NOT DONE** (planned after the live v3 repoint; the per-visitor payout and healthy USDC rejection are both confirmed on-chain). The previous v1 video remains at https://github.com/Charles-ace/kleep/releases/download/demo-video/kleep-demo.mp4
+- **Demo video (v3, 97.5 s):** https://github.com/Charles-ace/kleep/releases/download/demo-video/kleep-demo.mp4 (H.264 MP4, 1280×800, 3,695,592 bytes, SHA-256 `e5dda8e8b385204a34f75ccb2f4ff44f0f9d7e0b17660acb7bd7c00942af2b15`; recorded live against v3 on 2026-12-25: plain-English landing and live markets, real per-visitor payout policy #13 tx `7559892a…61e9f4`, `PriceHeld` #6 on healthy USDC policy #1, and demo-wallet buy policy #24)
 - **Kleep contract (testnet, v3, active):** `CANV4QUPT7NPYXIK6I22ERKLJNP4AVMTUWWI2MZSE6ZIFRPMHC6SYVL6`
 - **KUSD stand-in token (testnet):** `CD6RP7OENUNTUGVIWAYU2IK6WAJG4I4DWKEEQ42WZOHJEI35UMJKXUM5`
 - **First real testnet payout tx (v3, per-visitor throwaway key):** `762ca176f072f076a3545baa4a5bed5285b0caec9a5dabe2f8788e36c364f992` (policy #14, owner `GBPSIFGFYHKDE3QXZGNSC7L5H2RYDXGFLZGKGBN3QVRKUX437VXQIQWL`, balance 990 → 1,990 KUSD, ledger 6416627)
@@ -50,10 +50,10 @@ Unfinished / known limits:
 - A freshly bought USDC policy takes ~25 hours (24-hour wait + 45-minute first window) before it is usable for the "Try to cheat" card.
 - **A crash that is predicted more than a day ahead can still be bought into.** The 24-hour wait only delays claim eligibility; a healthy market can still be bought today, and the real-market term is 8 days (24h wait + 7 protected days).
 - Testnet only. No audit, no mainnet, no real stablecoin integration, not financial advice.
-- Demo video v3 re-record is NOT DONE; DoraHacks submission is NOT DONE.
+- DoraHacks submission is NOT DONE.
 
 Claims depend on roughly 21 hours of oracle price history (the 24-hour XLM demo term after its first eligible ticks; real markets use the same 10-tick rule over an 8-day term after their 24-hour wait), and a payout not claimed before the six-hour deadline is lost.
 
 ## Short pitch (if a short field is needed)
 
-Kleep is parametric downside cover for stablecoins on Stellar testnet. Pick a market with an immutable floor; if Reflector prints below it for 8 of 10 five-minute ticks, anyone can trigger a claim that pays the full cover to the policy owner. Built with a Soroban contract (21/21 tests, 13 break tests, 24-hour real wait, 8-day real term and `PriceShaky` buy guard), KUSD test dollar, Reflector-only oracle reads, an automated keeper, and a live app where "Try the payout" hands you a ripe demo policy's throwaway key so you send a real claim and watch the balance rise, while "Try to cheat" shows a real `PriceHeld` rejection. Testnet only; Freighter, v3 demo video re-record and physical-phone testing are not done.
+Kleep is parametric downside cover for stablecoins on Stellar testnet. Pick a market with an immutable floor; if Reflector prints below it for 8 of 10 five-minute ticks, anyone can trigger a claim that pays the full cover to the policy owner. Built with a Soroban contract (21/21 tests, 13 break tests, 24-hour real wait, 8-day real term and `PriceShaky` buy guard), KUSD test dollar, Reflector-only oracle reads, an automated keeper, and a live app where "Try the payout" hands you a ripe demo policy's throwaway key so you send a real claim and watch the balance rise, while "Try to cheat" shows a real `PriceHeld` rejection. Testnet only; the 97-second v3 demo video is linked above, while Freighter integration and physical-phone testing are not done.

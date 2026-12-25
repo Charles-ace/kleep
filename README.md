@@ -5,7 +5,7 @@
 # Kleep
 
 [![Live](https://img.shields.io/badge/live-kleep--six.vercel.app-D7FF3F?labelColor=0D1B17)](https://kleep-six.vercel.app)
-[![Demo video](https://img.shields.io/badge/demo_video-87s_%C2%B7_v1_run-E4473A?labelColor=0D1B17)](https://github.com/Charles-ace/kleep/releases/download/demo-video/kleep-demo.mp4)
+[![Demo video](https://img.shields.io/badge/demo_video-97s_%C2%B7_v3_live_run-E4473A?labelColor=0D1B17)](https://github.com/Charles-ace/kleep/releases/download/demo-video/kleep-demo.mp4)
 ![Network](https://img.shields.io/badge/Stellar-testnet-12352B?labelColor=0D1B17)
 ![Contracts](https://img.shields.io/badge/Soroban-Rust_1.100-12352B?labelColor=0D1B17)
 ![Tests](https://img.shields.io/badge/contract_tests-21%2F21-1E9E6A?labelColor=0D1B17)
@@ -22,7 +22,7 @@ Built for **Stellar Hacks: Full Orbit** (DoraHacks). Stellar **testnet only** �
 
 </div>
 
-> **Demo video note:** the linked 87-second recording is the earlier **v1** run (1-hour real wait, before `PriceShaky`). A **v3** re-record is **NOT DONE** yet. On v3 both the first per-visitor payout (policy #14, tx `762ca176…64f992`) and the first healthy USDC rejection (policy #1, tx `be98854a…0ad0d3`, `PriceHeld` #6, ledger `6433969`) are confirmed, and the live app and keeper are repointed to v3. See [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
+> **Demo video (v3, 97.5 s):** recorded against the live v3 app on 2026-12-25 in one fresh browser session. It shows the plain-English landing and live markets, a real per-visitor payout (policy #13, tx `7559892a…61e9f4`, balance 990 → 1,990 KUSD), a real `PriceHeld` (#6) rejection for healthy USDC policy #1, and a demo-wallet buy (policy #24). See [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 
 **Contents** · [The problem](#the-problem) · [How it works](#how-it-works) · [The three markets](#the-three-markets) · [Truth labels](#truth-labels) · [Try it in two minutes](#try-it-in-two-minutes) · [On-chain records](#on-chain-records) · [The keeper](#the-keeper) · [Architecture](#architecture) · [Run it locally](#run-it-locally) · [Repo layout](#repo-layout) · [Limits](#status-and-unfinished-scope) · [Submission draft](docs/SUBMISSION.md)
 
@@ -303,6 +303,7 @@ evidence/
   v3-payout-fallback-local.log raw browser run: none-left message + read-only simulation fallback
   v3-visitor-payout-copy2.log  raw browser run after plain-English copy: real per-visitor claim of policy #15
   v3-wallet-check-copy2.log    raw browser run after plain-English copy: demo wallet + XLM demo buy (policy #19)
+  v3-live-*.log                raw live browser, backend, keeper and judge-timing checks against Vercel production
 .github/workflows/        keeper workflow (every 10 minutes)
 AGENTS.md                 notes for agents working on this repo
 LICENSE                   MIT
@@ -310,11 +311,10 @@ LICENSE                   MIT
 
 ## Status and unfinished scope
 
-Active on Stellar testnet: v3 contract deployed from the same verified WASM with USDT/USDC `waiting_time = 86400` and `cover_length = 691200` (8 days = 24h wait + 7 protected days); three markets seeded; 2 healthy USDC policies seeded first and 16 XLM demo policies owned by derived throwaway keys; v3 keeper passes clean; **first real v3 per-visitor payout confirmed** (policy #14, tx `762ca176…64f992`, throwaway owner balance 990 → 1,990 KUSD, ledger `6416627`); **first v3 healthy USDC `PriceHeld` rejection confirmed** (policy #1, tx `be98854a…0ad0d3`, 10/10 readings `$0.999687`–`$0.999705` vs the `$0.98` floor, contract error `#6`, RPC status `FAILED`, ledger `6433969`, no state change). After both were confirmed, the live Vercel app and GitHub Actions keeper were repointed to v3 on 2026-12-25. 14 ripe/keyable demo policies remain after the local checks; landing, workspace, payout simulation, per-visitor claim, none-left fallback and demo-wallet checks passed on the local rebuild. Historical v2 and v1 evidence is kept, labelled by version.
+Active on Stellar testnet: v3 contract deployed from the same verified WASM with USDT/USDC `waiting_time = 86400` and `cover_length = 691200` (8 days = 24h wait + 7 protected days); three markets seeded; 2 healthy USDC policies seeded first and 16 XLM demo policies owned by derived throwaway keys; v3 keeper passes clean; **first real v3 per-visitor payout confirmed** (policy #14, tx `762ca176…64f992`, throwaway owner balance 990 → 1,990 KUSD, ledger `6416627`); **first v3 healthy USDC `PriceHeld` rejection confirmed** (policy #1, tx `be98854a…0ad0d3`, 10/10 readings `$0.999687`–`$0.999705` vs the `$0.98` floor, contract error `#6`, RPC status `FAILED`, ledger `6433969`, no state change). After both were confirmed, the live Vercel app and GitHub Actions keeper were repointed to v3 on 2026-12-25 (production deployment `dpl_CcE9w8ihYv7zK5KQY5cxY2W5rZDf`, commit `49975ef`). Live browser checks passed against https://kleep-six.vercel.app: landing and workspace layouts, payout simulation, real per-visitor claims (policy #8 tx `46141dee…23ad9e`; timed judge run policy #11 tx `23820d0c…390943`, balance 990 → 1,990 KUSD, 14.93 s end-to-end), none-left fallback, demo-wallet buy (policy #20), and a live `PriceHeld` (#6) simulation on healthy USDC policy #1. A GitHub Actions v3 keeper run (`51769867973`, success) bought replacement derived-key demo policies #21–#23 with matching owners and never claimed a demo policy. 11 keyable ripe demo policies remained after the timed run (≥5). The v3 demo video (97.5 s) is recorded and linked above. Historical v2 and v1 evidence is kept, labelled by version.
 
 Not done / known limits:
 
-- **Demo video re-record is NOT DONE.** The linked 87-second video shows the earlier v1 contract (simulation-only payout + keeper-owned claim). A v3 recording showing the per-visitor throwaway-key payout and healthy USDC rejection is planned after both v3 windows are live.
 - **No Freighter / wallet-extension integration.** The app uses its own one-click browser-generated testnet wallet. This is optional scope in the original brief and is not implemented; nothing else depends on it.
 - **No physical-phone test.** Layout was checked at desktop 1440×900 and mobile 390×844 viewport sizes in Chromium, not on a real phone. **NOT DONE** on a physical device.
 - **Testnet only.** KUSD is a stand-in test dollar, the keeper account is a stand-in underwriter, and the 1% fee is a placeholder. Do not send real funds.

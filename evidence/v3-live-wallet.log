@@ -1,0 +1,7 @@
+CHEAT_COPY CARD 02 ┬╖ REAL USDC REJECTION TEST Try to cheat REAL A real USDC policy whose price stayed at or above its $0.98 floor through the whole window. A payout needs every recorded reading below the floor, so a claim should be refused. Press the button to ask the li
+WALLET_BALANCE 1,000 KUSD
+BUY_TX Γ£ô Cover bought on the XLM demo market ┬╖ policy #20 4e03deb1ΓÇª777763 ┬╖ view transaction Γåù
+BALANCE_AFTER 990 KUSD
+POLICIES #20 ┬╖ XLM DEMO OPEN 1,000 KUSD cover ┬╖ bought 10:22 UTC ┬╖ first window 10:25 UTC Cover ends Dec 26, 10:22 UTC. The keeper never auto-claims demo policies ΓÇö claim before 16:22 UTC (6 hours after the cover ends) or the payout is lost.
+INLINE_ERRORS none
+LOGS none

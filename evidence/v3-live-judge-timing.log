@@ -1,0 +1,38 @@
+{
+  "base": "https://kleep-six.vercel.app",
+  "startedAt": "2026-12-25T10:36:55.105Z",
+  "viewport": "1440x900",
+  "marks": [
+    {
+      "label": "landing_domcontentloaded",
+      "ms": 1537
+    },
+    {
+      "label": "landing_live_prices_visible",
+      "ms": 5817
+    },
+    {
+      "label": "app_route_and_anchor",
+      "ms": 6070
+    },
+    {
+      "label": "payout_card_ready",
+      "ms": 7884
+    },
+    {
+      "label": "try_payout_clicked",
+      "ms": 9070
+    },
+    {
+      "label": "payout_result_visible",
+      "ms": 14932
+    }
+  ],
+  "logs": [],
+  "policyBefore": "11",
+  "claimText": "REAL TESTNET CLAIM ┬╖ YOUR THROWAWAY KEY PAID 1,000 KUSD to your key Policy #11: the throwaway owner's balance rose from 990 KUSD to 1,990 KUSD. Your browser signed and sent the claim itself; the keeper never claims demo policies. This is testnet play money. owner GBRSΓÇªEBR5 ┬╖ testnet only ┬╖ saved in this browser tx 23820d0cΓÇª390943 ┬╖ view transaction Γåù",
+  "txUrl": "https://stellar.expert/explorer/testnet/tx/23820d0ce813ff1aa1673b6809e68fca3fbfff824bad1202bbce43dcbc390943",
+  "totalSeconds": 14.93,
+  "claimSeconds": 5.86,
+  "reloadPersisted": "REAL TESTNET CLAIM ┬╖ YOUR THROWAWAY KEY PAID 1,000 KUSD to your key Policy #11: the throwaway owner's balance rose from 990 KUSD to 1,990 KUSD. Your browser signed and sent the claim itself; the keeper never claims demo "
+}

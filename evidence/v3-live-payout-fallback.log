@@ -1,0 +1,3 @@
+NONE_MESSAGE NONE LEFT TO HAND OUT RIGHT NOW No demo payout is ready to hand out. No unclaimed demo policy with a throwaway key is left right now. The keeper is restocking; the read-only check is shown until a fresh policy is ready to pay.
+FALLBACK_SIM WHAT THE CONTRACT SAYS ┬╖ SIMULATION PAY 1,000 KUSD All 10 of 10 recorded readings are below $0.50. The contract would pay the full cover to the policy owner and mark the policy Paid. claim(policy #3, window 1798187400) ΓåÆ 10000000000
+LOGS none

@@ -1,0 +1,4 @@
+PAYOUT_RESULT WHAT THE CONTRACT SAYS ┬╖ SIMULATION PAY 1,000 KUSD All 10 of 10 recorded readings are below $0.50. The contract would pay the full cover to the policy owner and mark the policy Paid. claim(policy #3, window 1798187400) ΓåÆ 10000000000
+READINGS 10
+CHEAT_COPY CARD 02 ┬╖ REAL USDC REJECTION TEST Try to cheat REAL A real USDC policy whose price stayed at or above its $0.98 floor through the whole window. A payout needs every recorded reading below the floor, so a claim should be
+LOGS none
